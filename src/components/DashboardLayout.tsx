@@ -61,8 +61,8 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
               style={{
-                background: 'linear-gradient(135deg,#DC2626,#EF4444)',
-                boxShadow: '0 0 14px rgba(220,38,38,.4)',
+                background: 'linear-gradient(135deg,#F59E0B,#F97316)',
+                boxShadow: '0 0 14px rgba(249,115,22,.4)',
               }}
             >
               <svg viewBox="0 0 32 32" width="15" height="15" fill="none">

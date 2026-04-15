@@ -56,7 +56,7 @@ const Login = () => {
           <div className="flex items-center gap-3 mb-10">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center"
-              style={{ background: 'linear-gradient(135deg,#DC2626,#EF4444)', boxShadow: '0 0 24px rgba(220,38,38,.45)' }}
+              style={{ background: 'linear-gradient(135deg,#F59E0B,#F97316)', boxShadow: '0 0 24px rgba(249,115,22,.45)' }}
             >
               <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
                 <rect x="12" y="3" width="8" height="26" rx="2" fill="white"/>
@@ -107,7 +107,7 @@ const Login = () => {
           <div className="flex items-center gap-2.5 mb-8 lg:hidden">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center"
-              style={{ background: 'linear-gradient(135deg,#DC2626,#EF4444)', boxShadow: '0 0 14px rgba(220,38,38,.4)' }}
+              style={{ background: 'linear-gradient(135deg,#F59E0B,#F97316)', boxShadow: '0 0 14px rgba(249,115,22,.4)' }}
             >
               <svg viewBox="0 0 32 32" width="16" height="16" fill="none">
                 <rect x="12" y="3" width="8" height="26" rx="2" fill="white"/>
@@ -149,7 +149,7 @@ const Login = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-11 text-sm font-semibold btn-red"
+              className="w-full h-11 text-sm font-semibold btn-orange animate-pulse-orange"
             >
               {loading ? 'Signing in…' : '→ Sign in to DPHePP'}
             </Button>

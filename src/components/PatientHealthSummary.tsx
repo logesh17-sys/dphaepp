@@ -1,8 +1,14 @@
 import { generatePatientSummary, type PatientHealthSummary as SummaryData } from '@/lib/db';
+import {
+  generateAISummary,
+  askFollowUp,
+  getGeminiKey,
+  setGeminiKey,
+  type AIChatMessage,
+} from '@/lib/aiHealth';
 import { PrescriptionStatusBadge } from '@/components/PrescriptionStatusBadge';
 import { UserAvatar } from '@/components/UserAvatar';
-import { Separator } from '@/components/ui/separator';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import {
   Heart,
@@ -13,13 +19,26 @@ import {
   FileText,
   CalendarDays,
   Activity,
+  Sparkles,
+  Send,
+  Loader2,
+  Key,
+  X,
+  MessageCircle,
+  ChevronDown,
+  ChevronUp,
+  AlertCircle,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 
 interface PatientHealthSummaryProps {
   patientId: string;
   patientName?: string;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   Main Component
+   ══════════════════════════════════════════════════════════════════ */
 
 export function PatientHealthSummary({ patientId, patientName }: PatientHealthSummaryProps) {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
@@ -36,7 +55,7 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
         className="clinical-card-static"
       >
         <div className="flex items-center gap-2 mb-3">
-          <Heart className="w-4 h-4 text-red-500" />
+          <Heart className="w-4 h-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">Health Summary</h3>
         </div>
         <p className="text-sm text-muted-foreground">{summary.narrativeSummary}</p>
@@ -55,38 +74,8 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
       transition={{ delay: 0.15 }}
       className="space-y-4"
     >
-      {/* Narrative summary card */}
-      <div className="clinical-card-static gradient-border">
-        <div className="flex items-center gap-2 mb-3">
-          <Heart className="w-4 h-4 text-red-500" />
-          <h3 className="text-sm font-semibold text-foreground">
-            Health Summary {patientName ? `— ${patientName}` : ''}
-          </h3>
-        </div>
-        <p className="text-sm text-foreground/80 leading-relaxed" style={{ textWrap: 'pretty' } as React.CSSProperties}>
-          {summary.narrativeSummary}
-        </p>
-
-        {/* Summary stats row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-border">
-          <div className="text-center">
-            <p className="text-lg font-semibold text-foreground tabular-nums">{summary.totalPrescriptions}</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Prescriptions</p>
-          </div>
-          <div className="text-center">
-            <p className="text-lg font-semibold text-foreground tabular-nums">{summary.activeMedicines.length}</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Active Meds</p>
-          </div>
-          <div className="text-center">
-            <p className="text-lg font-semibold text-foreground tabular-nums">{summary.diagnoses.length}</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Diagnoses</p>
-          </div>
-          <div className="text-center">
-            <p className="text-lg font-semibold text-foreground tabular-nums">{summary.treatingDoctors.length}</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Doctors</p>
-          </div>
-        </div>
-      </div>
+      {/* ── AI Health Summary Card ────────────────────────────── */}
+      <AISummaryPanel summary={summary} patientName={patientName} />
 
       {/* Expandable detail sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -214,7 +203,338 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
   );
 }
 
-// ── Collapsible section sub-component ───────────────────────────────────
+/* ══════════════════════════════════════════════════════════════════
+   AI Summary Panel
+   ══════════════════════════════════════════════════════════════════ */
+
+function AISummaryPanel({
+  summary,
+  patientName,
+}: {
+  summary: SummaryData;
+  patientName?: string;
+}) {
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [chatHistory, setChatHistory] = useState<AIChatMessage[]>([]);
+  const [question, setQuestion] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showChat, setShowChat] = useState(false);
+  const [apiKey, setApiKey] = useState<string>(() => getGeminiKey() || '');
+  const [showKeyInput, setShowKeyInput] = useState(!getGeminiKey());
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Scroll chat to bottom
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatHistory, loading]);
+
+  // Save key and generate summary
+  const handleSaveKey = useCallback(async () => {
+    if (!apiKey.trim()) return;
+    setGeminiKey(apiKey.trim());
+    setShowKeyInput(false);
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await generateAISummary(summary, patientName);
+      setAiSummary(result);
+      setChatHistory([{ role: 'model', text: result, timestamp: Date.now() }]);
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate AI summary');
+      if (err.message?.includes('API key')) {
+        setShowKeyInput(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [apiKey, summary, patientName]);
+
+  // Generate summary on mount if key exists
+  useEffect(() => {
+    if (getGeminiKey() && !aiSummary && !loading) {
+      handleSaveKey();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Send follow-up
+  const handleAsk = async () => {
+    const q = question.trim();
+    if (!q || loading) return;
+
+    const userMsg: AIChatMessage = { role: 'user', text: q, timestamp: Date.now() };
+    setChatHistory((prev) => [...prev, userMsg]);
+    setQuestion('');
+    setLoading(true);
+    setError(null);
+
+    try {
+      const answer = await askFollowUp(summary, chatHistory, q, patientName);
+      setChatHistory((prev) => [...prev, { role: 'model', text: answer, timestamp: Date.now() }]);
+    } catch (err: any) {
+      setError(err.message || 'Failed to get answer');
+    } finally {
+      setLoading(false);
+      inputRef.current?.focus();
+    }
+  };
+
+  return (
+    <div className="clinical-card-static gradient-border overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center">
+            <Sparkles className="w-3.5 h-3.5 text-white" />
+          </div>
+          <h3 className="text-sm font-semibold text-foreground">
+            AI Health Summary {patientName ? `— ${patientName}` : ''}
+          </h3>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {!showKeyInput && (
+            <button
+              onClick={() => setShowKeyInput(true)}
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+              title="Change API key"
+            >
+              <Key className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {aiSummary && (
+            <button
+              onClick={() => setShowChat(!showChat)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                showChat
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              }`}
+            >
+              <MessageCircle className="w-3 h-3" />
+              Ask follow-up
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* API Key Setup */}
+      <AnimatePresence>
+        {showKeyInput && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mb-3"
+          >
+            <div className="p-3 rounded-lg bg-muted/50 border border-border space-y-2">
+              <p className="text-xs text-muted-foreground">
+                Enter your <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-primary font-medium hover:underline">Google Gemini API key</a> to enable AI-powered health insights.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="AIza..."
+                  className="flex-1 px-3 py-1.5 rounded-md text-xs bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  onKeyDown={(e) => e.key === 'Enter' && handleSaveKey()}
+                />
+                <button
+                  onClick={handleSaveKey}
+                  disabled={!apiKey.trim() || loading}
+                  className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity"
+                >
+                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Activate'}
+                </button>
+                {getGeminiKey() && (
+                  <button
+                    onClick={() => setShowKeyInput(false)}
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Error */}
+      {error && (
+        <div className="mb-3 p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2">
+          <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0 mt-0.5" />
+          <p className="text-xs text-destructive">{error}</p>
+        </div>
+      )}
+
+      {/* AI Summary Text */}
+      {loading && !aiSummary ? (
+        <div className="flex items-center gap-2 py-6 justify-center">
+          <Loader2 className="w-4 h-4 animate-spin text-primary" />
+          <span className="text-xs text-muted-foreground">Analyzing your health records…</span>
+        </div>
+      ) : aiSummary ? (
+        <div className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap ai-summary-text">
+          <AIFormattedText text={chatHistory[0]?.text || aiSummary} />
+        </div>
+      ) : !showKeyInput ? (
+        <p className="text-sm text-muted-foreground py-4 text-center">
+          {summary.narrativeSummary}
+        </p>
+      ) : null}
+
+      {/* Summary stats row (always visible) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-border">
+        <div className="text-center">
+          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.totalPrescriptions}</p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Prescriptions</p>
+        </div>
+        <div className="text-center">
+          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.activeMedicines.length}</p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Active Meds</p>
+        </div>
+        <div className="text-center">
+          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.diagnoses.length}</p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Diagnoses</p>
+        </div>
+        <div className="text-center">
+          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.treatingDoctors.length}</p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Doctors</p>
+        </div>
+      </div>
+
+      {/* Chat Panel */}
+      <AnimatePresence>
+        {showChat && aiSummary && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mt-4"
+          >
+            <div className="border-t border-border pt-4">
+              <div className="flex items-center gap-2 mb-3">
+                <MessageCircle className="w-3.5 h-3.5 text-primary" />
+                <h4 className="text-xs font-semibold text-foreground">Ask a follow-up question</h4>
+              </div>
+
+              {/* Chat messages (skip first summary) */}
+              {chatHistory.length > 1 && (
+                <div className="max-h-64 overflow-y-auto space-y-3 mb-3 pr-1">
+                  {chatHistory.slice(1).map((msg, i) => (
+                    <div
+                      key={i}
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[85%] px-3 py-2 rounded-xl text-xs leading-relaxed ${
+                          msg.role === 'user'
+                            ? 'bg-primary text-primary-foreground rounded-br-sm'
+                            : 'bg-muted/60 text-foreground border border-border rounded-bl-sm'
+                        }`}
+                      >
+                        {msg.role === 'model' ? (
+                          <AIFormattedText text={msg.text} />
+                        ) : (
+                          msg.text
+                        )}
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Typing indicator */}
+                  {loading && (
+                    <div className="flex justify-start">
+                      <div className="px-3 py-2 rounded-xl bg-muted/60 border border-border rounded-bl-sm">
+                        <div className="flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '0ms' }} />
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '150ms' }} />
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '300ms' }} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+              )}
+
+              {/* Input */}
+              <div className="flex gap-2">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAsk()}
+                  placeholder="e.g. What side effects should I watch for?"
+                  disabled={loading}
+                  className="flex-1 px-3 py-2 rounded-lg text-xs bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
+                />
+                <button
+                  onClick={handleAsk}
+                  disabled={!question.trim() || loading}
+                  className="px-3 py-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50 hover:opacity-90 transition-opacity"
+                >
+                  {loading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+
+              <p className="text-[10px] text-muted-foreground mt-2 text-center">
+                AI responses are based on your health records only · Not medical advice
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   AI Text Formatter (basic markdown-like rendering)
+   ══════════════════════════════════════════════════════════════════ */
+
+function AIFormattedText({ text }: { text: string }) {
+  // Very simple: bold (**text**), bullet points (• or - or *), line breaks
+  const lines = text.split('\n');
+
+  return (
+    <div className="space-y-1">
+      {lines.map((line, i) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={i} className="h-1.5" />;
+
+        // Bullet points
+        if (/^[-•*]\s/.test(trimmed)) {
+          const content = trimmed.replace(/^[-•*]\s+/, '');
+          return (
+            <div key={i} className="flex gap-2 pl-1">
+              <span className="text-primary mt-0.5 shrink-0">•</span>
+              <span dangerouslySetInnerHTML={{ __html: boldify(content) }} />
+            </div>
+          );
+        }
+
+        return <p key={i} dangerouslySetInnerHTML={{ __html: boldify(trimmed) }} />;
+      })}
+    </div>
+  );
+}
+
+function boldify(text: string): string {
+  return text.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-foreground">$1</strong>');
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   Collapsible section sub-component
+   ══════════════════════════════════════════════════════════════════ */
 
 function SummarySection({
   icon,
@@ -248,12 +568,11 @@ function SummarySection({
             {count}
           </span>
         </div>
-        <Clock
-          className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 ${
-            expanded ? 'rotate-180' : ''
-          }`}
-          style={{ transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
-        />
+        {expanded ? (
+          <ChevronUp className="w-3.5 h-3.5 text-muted-foreground transition-transform duration-200" />
+        ) : (
+          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground transition-transform duration-200" />
+        )}
       </button>
 
       {expanded && (

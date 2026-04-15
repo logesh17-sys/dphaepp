@@ -57,7 +57,7 @@ const Register = () => {
         ...(role === 'patient' ? { aadhaarNumber } : {}),
         ...(role === 'doctor' ? { licenseNumber, hospitalName } : {}),
       });
-      toast.success(`Welcome to MedScript, ${user.name}!`, {
+      toast.success(`Welcome to DPHeP Portal, ${user.name}!`, {
         description: `Your ${role} account has been created successfully.`,
       });
       navigate(role === 'doctor' ? '/doctor' : '/patient');
@@ -77,10 +77,10 @@ const Register = () => {
         className="w-full max-w-md"
       >
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-semibold text-sm">Rx</span>
+          <div className="w-8 h-8 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center">
+            <span className="text-red-600 font-bold text-lg leading-none">✚</span>
           </div>
-          <span className="font-semibold text-foreground">MedScript</span>
+          <span className="font-semibold text-foreground">DPHeP Portal</span>
         </div>
 
         <h1 className="text-2xl font-semibold text-foreground mb-1 tracking-tight">Create account</h1>

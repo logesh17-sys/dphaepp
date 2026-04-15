@@ -1,6 +1,7 @@
 import { Prescription } from '@/types';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
+import { PrescriptionStatusBadge } from '@/components/PrescriptionStatusBadge';
 
 interface EPrescriptionProps {
   prescription: Prescription;
@@ -20,11 +21,12 @@ const EPrescription = ({ prescription }: EPrescriptionProps) => {
           <h2 className="text-lg font-semibold text-foreground">{prescription.hospitalName}</h2>
           <p className="text-sm text-muted-foreground">Digital E-Prescription</p>
         </div>
-        <div className="text-right">
+        <div className="text-right space-y-1">
           <p className="text-sm font-medium text-foreground">{prescription.doctorName}</p>
           <p className="text-xs text-muted-foreground tabular-nums">
             {format(new Date(prescription.createdAt), 'dd MMM yyyy, HH:mm')}
           </p>
+          {prescription.status && <PrescriptionStatusBadge status={prescription.status} />}
         </div>
       </div>
 

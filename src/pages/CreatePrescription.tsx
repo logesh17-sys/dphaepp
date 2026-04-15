@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { findPatientByAadhaar, createPrescription } from '@/lib/db';
+import { findPatientByAadhaar, searchPatientsByName, createPrescription } from '@/lib/db';
 import { User } from '@/types';
+import { UserAvatar } from '@/components/UserAvatar';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, CheckCircle2, Search, AlertCircle } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Search, AlertCircle, Send } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface MedicineInput {
@@ -22,7 +24,10 @@ interface MedicineInput {
 const CreatePrescription = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const [searchMode, setSearchMode] = useState<'aadhaar' | 'name'>('aadhaar');
   const [aadhaar, setAadhaar] = useState('');
+  const [nameQuery, setNameQuery] = useState('');
+  const [nameResults, setNameResults] = useState<User[]>([]);
   const [foundPatient, setFoundPatient] = useState<User | null>(null);
   const [patientNotFound, setPatientNotFound] = useState(false);
   const [diagnosis, setDiagnosis] = useState('');
@@ -40,17 +45,25 @@ const CreatePrescription = () => {
   const handleAadhaarSearch = () => {
     setPatientNotFound(false);
     setFoundPatient(null);
-
-    if (aadhaar.replace(/\s/g, '').length !== 12) {
-      return;
-    }
-
+    setNameResults([]);
+    if (aadhaar.replace(/\s/g, '').length !== 12) return;
     const patient = findPatientByAadhaar(aadhaar);
-    if (patient) {
-      setFoundPatient(patient);
-    } else {
-      setPatientNotFound(true);
-    }
+    if (patient) setFoundPatient(patient);
+    else setPatientNotFound(true);
+  };
+
+  const handleNameSearch = () => {
+    setPatientNotFound(false);
+    setFoundPatient(null);
+    if (!nameQuery.trim()) return;
+    const results = searchPatientsByName(nameQuery);
+    setNameResults(results);
+    if (results.length === 0) setPatientNotFound(true);
+  };
+
+  const selectPatient = (patient: User) => {
+    setFoundPatient(patient);
+    setNameResults([]);
   };
 
   const addMedicine = () => {
@@ -67,12 +80,9 @@ const CreatePrescription = () => {
     setMedicines(updated);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleSubmit = () => {
     if (!currentUser || !foundPatient) return;
 
-    // Validate all medicines have at least a name
     if (medicines.some((m) => !m.name.trim())) {
       toast.error('Please fill in the medicine name for all entries.');
       return;
@@ -92,12 +102,10 @@ const CreatePrescription = () => {
 
     setSubmitted(true);
     toast.success('Prescription issued successfully!', {
-      description: `E-prescription for ${foundPatient.name} has been created and is now accessible in their portal.`,
+      description: `E-prescription for ${foundPatient.name} is now accessible in their portal.`,
     });
 
-    setTimeout(() => {
-      navigate('/doctor/prescriptions');
-    }, 2000);
+    setTimeout(() => navigate('/doctor/prescriptions'), 2000);
   };
 
   if (!currentUser) return null;
@@ -108,34 +116,100 @@ const CreatePrescription = () => {
         <h1 className="text-2xl font-semibold text-foreground tracking-tight mb-1">Issue New Prescription</h1>
         <p className="text-sm text-muted-foreground mb-8">Create and issue a digital e-prescription for a patient</p>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
           {/* Patient search */}
-          <div className="clinical-card" style={{ cursor: 'default' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'none'}>
+          <div className="clinical-card-static">
             <Label className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Patient Identification</Label>
-            <div className="flex gap-2 mt-2">
-              <Input
-                placeholder="0000 0000 0000"
-                value={aadhaar}
-                onChange={(e) => {
-                  setAadhaar(formatAadhaar(e.target.value));
-                  setFoundPatient(null);
-                  setPatientNotFound(false);
-                }}
-                className="tabular-nums flex-1"
-                maxLength={14}
-              />
-              <Button type="button" variant="outline" onClick={handleAadhaarSearch}>
-                <Search className="w-4 h-4" />
-              </Button>
+
+            <div className="flex gap-1 mt-3 bg-muted rounded-lg p-1 w-fit">
+              <button
+                type="button"
+                onClick={() => { setSearchMode('aadhaar'); setFoundPatient(null); setPatientNotFound(false); setNameResults([]); }}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${searchMode === 'aadhaar' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                🔢 By Aadhaar
+              </button>
+              <button
+                type="button"
+                onClick={() => { setSearchMode('name'); setFoundPatient(null); setPatientNotFound(false); setNameResults([]); }}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${searchMode === 'name' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                👤 By Name
+              </button>
             </div>
+
+            {searchMode === 'aadhaar' ? (
+              <div className="flex gap-2 mt-3">
+                <Input
+                  placeholder="0000 0000 0000"
+                  value={aadhaar}
+                  onChange={(e) => {
+                    setAadhaar(formatAadhaar(e.target.value));
+                    setFoundPatient(null);
+                    setPatientNotFound(false);
+                  }}
+                  className="tabular-nums flex-1"
+                  maxLength={14}
+                />
+                <Button type="button" variant="outline" onClick={handleAadhaarSearch}>
+                  <Search className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-3">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter patient name..."
+                    value={nameQuery}
+                    onChange={(e) => {
+                      setNameQuery(e.target.value);
+                      setFoundPatient(null);
+                      setPatientNotFound(false);
+                    }}
+                    className="flex-1"
+                  />
+                  <Button type="button" variant="outline" onClick={handleNameSearch}>
+                    <Search className="w-4 h-4" />
+                  </Button>
+                </div>
+                {/* Name search results dropdown */}
+                {nameResults.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-2 border border-border rounded-lg overflow-hidden"
+                  >
+                    {nameResults.map((patient) => (
+                      <button
+                        key={patient.id}
+                        type="button"
+                        onClick={() => selectPatient(patient)}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors text-left border-b border-border last:border-0"
+                      >
+                        <UserAvatar name={patient.name} role="patient" size="sm" />
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{patient.name}</p>
+                          <p className="text-xs text-muted-foreground tabular-nums">{patient.aadhaarNumber}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </div>
+            )}
+
             {foundPatient && (
               <motion.div
                 initial={{ opacity: 0, y: -5 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 mt-3 text-sm text-accent"
+                className="flex items-center gap-3 mt-3 p-2.5 rounded-lg bg-accent/10 border border-accent/20"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span className="font-medium">Patient found: {foundPatient.name}</span>
+                <UserAvatar name={foundPatient.name} role="patient" size="sm" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">{foundPatient.name}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{foundPatient.aadhaarNumber}</p>
+                </div>
+                <CheckCircle2 className="w-4 h-4 text-accent ml-auto" />
               </motion.div>
             )}
             {patientNotFound && (
@@ -145,10 +219,9 @@ const CreatePrescription = () => {
                 className="flex items-center gap-2 mt-3 text-sm text-destructive"
               >
                 <AlertCircle className="w-4 h-4" />
-                <span className="font-medium">No patient registered with this Aadhaar number.</span>
+                <span className="font-medium">No patient found. Make sure they have registered.</span>
               </motion.div>
             )}
-            <p className="text-xs text-muted-foreground mt-2">Search for a registered patient using their 12-digit Aadhaar number.</p>
           </div>
 
           {/* Diagnosis */}
@@ -176,18 +249,12 @@ const CreatePrescription = () => {
                   key={idx}
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="clinical-card"
-                  style={{ cursor: 'default' }}
-                  onMouseEnter={(e) => e.currentTarget.style.transform = 'none'}
+                  className="clinical-card-static"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-xs text-muted-foreground font-medium">Medicine {idx + 1}</span>
                     {medicines.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeMedicine(idx)}
-                        className="text-muted-foreground hover:text-destructive transition-colors"
-                      >
+                      <button type="button" onClick={() => removeMedicine(idx)} className="text-muted-foreground hover:text-destructive transition-colors">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -196,7 +263,7 @@ const CreatePrescription = () => {
                     <Input placeholder="Medicine name" value={med.name} onChange={(e) => updateMedicine(idx, 'name', e.target.value)} required />
                     <Input placeholder="Dosage" value={med.dosage} onChange={(e) => updateMedicine(idx, 'dosage', e.target.value)} required />
                     <Input placeholder="Frequency" value={med.frequency} onChange={(e) => updateMedicine(idx, 'frequency', e.target.value)} required />
-                    <Input placeholder="Duration" value={med.duration} onChange={(e) => updateMedicine(idx, 'duration', e.target.value)} required />
+                    <Input placeholder="Duration (e.g. 7 days)" value={med.duration} onChange={(e) => updateMedicine(idx, 'duration', e.target.value)} required />
                   </div>
                 </motion.div>
               ))}
@@ -214,20 +281,34 @@ const CreatePrescription = () => {
             />
           </div>
 
-          {/* Submit */}
-          <Button
-            type="submit"
-            className={`w-full transition-all duration-300 ${submitted ? 'bg-accent hover:bg-accent' : ''}`}
-            disabled={submitted || !foundPatient}
-          >
-            {submitted ? (
+          {/* Submit with confirmation */}
+          {submitted ? (
+            <Button disabled className="w-full bg-accent hover:bg-accent">
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4" /> Prescription Issued
               </span>
-            ) : (
-              'Issue Prescription'
-            )}
-          </Button>
+            </Button>
+          ) : (
+            <ConfirmDialog
+              trigger={
+                <Button
+                  type="button"
+                  className="w-full gap-2"
+                  disabled={!foundPatient || !diagnosis.trim()}
+                >
+                  <Send className="w-4 h-4" /> Issue Prescription
+                </Button>
+              }
+              title="Issue this prescription?"
+              description={
+                foundPatient
+                  ? `This will create a digital e-prescription for ${foundPatient.name} and make it immediately accessible in their patient portal.`
+                  : 'Please select a patient first.'
+              }
+              confirmLabel="Issue Prescription"
+              onConfirm={handleSubmit}
+            />
+          )}
         </form>
       </div>
     </DashboardLayout>

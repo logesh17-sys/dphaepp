@@ -1,5 +1,7 @@
 export type UserRole = 'doctor' | 'patient';
 
+export type PrescriptionStatus = 'active' | 'completed';
+
 export interface User {
   id: string;
   role: UserRole;
@@ -23,6 +25,7 @@ export interface Prescription {
   medicines: Medicine[];
   instructions: string;
   createdAt: string;
+  status?: PrescriptionStatus;
 }
 
 export interface Medicine {

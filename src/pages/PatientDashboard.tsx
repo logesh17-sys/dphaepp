@@ -2,10 +2,18 @@ import DashboardLayout from '@/components/DashboardLayout';
 import PrescriptionCard from '@/components/PrescriptionCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { getPrescriptionsByPatient } from '@/lib/db';
+import { PatientHealthSummary } from '@/components/PatientHealthSummary';
 import { motion } from 'framer-motion';
 import { FileText, Calendar, Activity } from 'lucide-react';
 import { useMemo } from 'react';
 import { format } from 'date-fns';
+
+function getGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
 const PatientDashboard = () => {
   const { currentUser } = useAuth();
@@ -17,15 +25,11 @@ const PatientDashboard = () => {
 
   const stats = useMemo(() => {
     const total = prescriptions.length;
-
-    // Last visit date
     const lastVisit = prescriptions.length > 0
       ? format(new Date(prescriptions[0].createdAt), 'dd MMM')
       : '—';
-
-    // Count active medicines (from most recent prescription)
     const activeMedicines = prescriptions.length > 0
-      ? prescriptions[0].medicines.length
+      ? prescriptions.filter((rx) => rx.status === 'active').reduce((sum, rx) => sum + rx.medicines.length, 0)
       : 0;
 
     return [
@@ -40,10 +44,18 @@ const PatientDashboard = () => {
   return (
     <DashboardLayout user={currentUser}>
       <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">My Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">Your health records at a glance</p>
-        </div>
+        {/* Greeting */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight">
+            {getGreeting()}, {currentUser.name.split(' ')[0]}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {format(new Date(), 'EEEE, d MMMM yyyy')} · Your health records at a glance
+          </p>
+        </motion.div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -53,14 +65,12 @@ const PatientDashboard = () => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05, duration: 0.2 }}
-              className="clinical-card"
-              style={{ cursor: 'default' }}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'none'}
+              className="clinical-card-static"
             >
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{stat.label}</p>
-                  <p className="text-2xl font-semibold text-foreground mt-1 tabular-nums">{stat.value}</p>
+                  <p className="text-2xl font-semibold text-foreground mt-1 tabular-nums animate-count-up">{stat.value}</p>
                 </div>
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
                   <stat.icon className="w-5 h-5 text-primary" />
@@ -70,14 +80,23 @@ const PatientDashboard = () => {
           ))}
         </div>
 
+        {/* Health Summary */}
+        <div>
+          <h2 className="text-lg font-semibold text-foreground mb-4">Health Summary</h2>
+          <PatientHealthSummary patientId={currentUser.id} />
+        </div>
+
         {/* Prescriptions */}
         <div>
           <h2 className="text-lg font-semibold text-foreground mb-4">My Prescriptions</h2>
           <div className="space-y-3">
             {prescriptions.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-8 text-center">
-                No prescriptions yet. Your doctor's prescriptions will appear here.
-              </p>
+              <div className="text-center py-12">
+                <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">
+                  No prescriptions yet. Your doctor's prescriptions will appear here.
+                </p>
+              </div>
             ) : (
               prescriptions.map((rx) => (
                 <PrescriptionCard key={rx.id} prescription={rx} basePath="/patient" />

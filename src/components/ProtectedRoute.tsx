@@ -14,8 +14,8 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center animate-pulse">
-            <span className="text-primary-foreground font-semibold text-sm">Rx</span>
+          <div className="w-8 h-8 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center animate-pulse">
+            <span className="text-red-600 font-bold text-lg leading-none">✚</span>
           </div>
           <p className="text-sm text-muted-foreground">Loading...</p>
         </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,17 +9,18 @@ import { toast } from 'sonner';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, isAuthenticated, currentUser } = useAuth();
+  const { login, isAuthenticated, currentUser, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   // If already logged in, redirect
-  if (isAuthenticated && currentUser) {
-    navigate(currentUser.role === 'doctor' ? '/doctor' : '/patient', { replace: true });
-    return null;
-  }
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && currentUser) {
+      navigate(currentUser.role === 'doctor' ? '/doctor' : '/patient', { replace: true });
+    }
+  }, [isLoading, isAuthenticated, currentUser, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,11 +43,11 @@ const Login = () => {
       {/* Left panel */}
       <div className="hidden lg:flex lg:w-1/2 bg-primary/5 items-center justify-center p-12">
         <div className="max-w-md">
-          <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center mb-6">
-            <span className="text-primary-foreground font-bold text-lg">Rx</span>
+          <div className="w-12 h-12 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center mb-6">
+            <span className="text-red-600 font-bold text-2xl leading-none">✚</span>
           </div>
           <h2 className="text-2xl font-semibold text-foreground mb-3 tracking-tight">
-            Welcome back to MedScript
+            Welcome back to DPHeP Portal
           </h2>
           <p className="text-muted-foreground leading-relaxed" style={{ textWrap: 'pretty' } as React.CSSProperties}>
             Access your clinical dashboard to manage prescriptions, patient records, and digital health documents securely.
@@ -63,10 +64,10 @@ const Login = () => {
           className="w-full max-w-sm"
         >
           <div className="lg:hidden flex items-center gap-2 mb-8">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-semibold text-sm">Rx</span>
+            <div className="w-8 h-8 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center">
+              <span className="text-red-600 font-bold text-lg leading-none">✚</span>
             </div>
-            <span className="font-semibold text-foreground">MedScript</span>
+            <span className="font-semibold text-foreground">DPHeP Portal</span>
           </div>
 
           <h1 className="text-2xl font-semibold text-foreground mb-1 tracking-tight">Sign in</h1>

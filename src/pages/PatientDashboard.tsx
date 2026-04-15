@@ -56,7 +56,7 @@ const PatientDashboard = () => {
         {/* Greeting */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-            {getGreeting()}, {currentUser.name.split(' ')[0]}
+            {getGreeting()}, {currentUser.name}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             {format(new Date(), 'EEEE, d MMMM yyyy')} · Your health records at a glance

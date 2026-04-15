@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserAvatar } from '@/components/UserAvatar';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { AvailabilityBadge } from '@/components/DoctorAvailability';
 import {
   LayoutDashboard,
   FileText,
@@ -15,7 +16,6 @@ import {
   LogOut,
   MapPin,
 } from 'lucide-react';
-import { AvailabilityBadge } from '@/components/DoctorAvailability';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -49,50 +49,69 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
-      <aside className="w-60 border-r border-border bg-surface flex flex-col shrink-0 hidden md:flex">
+
+      {/* ── SIDEBAR ──────────────────────────────────────── */}
+      <aside className="w-60 flex-col shrink-0 hidden md:flex relative bg-card border-r border-border">
+        {/* Top accent line */}
+        <div className="absolute top-0 left-0 right-0 h-0.5 pointer-events-none accent-top-line" />
+
+        {/* Brand */}
         <div className="h-14 flex items-center justify-between px-5 border-b border-border">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center">
-              <span className="text-red-600 font-bold text-sm leading-none">✚</span>
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+              style={{
+                background: 'linear-gradient(135deg,#DC2626,#EF4444)',
+                boxShadow: '0 0 14px rgba(220,38,38,.4)',
+              }}
+            >
+              <svg viewBox="0 0 32 32" width="15" height="15" fill="none">
+                <rect x="12" y="3" width="8" height="26" rx="2" fill="white"/>
+                <rect x="3" y="12" width="26" height="8" rx="2" fill="white"/>
+              </svg>
             </div>
-            <span className="font-semibold text-foreground text-sm tracking-tight">DPHeP Portal</span>
+            <span className="font-bold text-sm tracking-tight text-foreground" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+              DPHe<span className="text-amber-500">PP</span>
+            </span>
           </Link>
           <ThemeToggle />
         </div>
 
-        <nav className="flex-1 p-3 space-y-1">
+        {/* Nav items */}
+        <nav className="flex-1 p-3 space-y-0.5">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
-              className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-muted-foreground transition-colors duration-200 hover:bg-muted/50"
-              activeClassName="bg-primary/10 text-primary font-medium"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground transition-all duration-150 hover:bg-muted/50 hover:text-foreground"
+              activeClassName="bg-primary/10 text-primary font-semibold"
             >
-              <item.icon className="w-4 h-4" />
+              <item.icon className="w-4 h-4 shrink-0" />
               {item.label}
             </NavLink>
           ))}
         </nav>
 
-        {/* User info + sign out */}
-        <div className="p-3 border-t border-border space-y-2">
+        {/* User footer */}
+        <div className="p-3 space-y-2 border-t border-border">
           <div className="flex items-center gap-3 px-3 py-2">
             <UserAvatar name={user.name} role={user.role} size="sm" />
             <div className="min-w-0">
-              <p className="text-xs font-medium text-foreground truncate">{user.name}</p>
+              <p className="text-xs font-semibold text-foreground truncate">{user.name}</p>
               <p className="text-[10px] text-muted-foreground capitalize">{user.role}</p>
             </div>
           </div>
+
           {isDoctor && (
             <div className="px-3 pb-1">
               <AvailabilityBadge doctorId={user.id} />
             </div>
           )}
+
           <ConfirmDialog
             trigger={
-              <button className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted/50 transition-colors duration-200">
+              <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-150">
                 <LogOut className="w-4 h-4" />
                 Sign out
               </button>
@@ -105,24 +124,26 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
         </div>
       </aside>
 
-      {/* Main */}
+      {/* ── MAIN CONTENT ────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Context bar */}
-        <div className="context-bar bg-surface flex items-center justify-between">
-          <span className="text-foreground/70">
-            {user.name} {user.licenseNumber ? `| License: #${user.licenseNumber}` : `| Aadhaar: ${user.aadhaarNumber}`}
+        <div className="context-bar bg-card border-b border-border flex items-center justify-between relative accent-top-line">
+          <span className="text-muted-foreground">
+            {user.name}{user.licenseNumber ? ` · License #${user.licenseNumber}` : user.aadhaarNumber ? ` · Aadhaar ${user.aadhaarNumber}` : ''}
           </span>
-          <span className="text-muted-foreground">{user.role === 'doctor' ? user.hospitalName : 'Patient Portal'}</span>
+          <span className="text-muted-foreground">
+            {user.role === 'doctor' ? user.hospitalName : 'Patient Portal'}
+          </span>
         </div>
 
         {/* Mobile nav */}
-        <div className="md:hidden border-b border-border bg-surface px-4 py-2 flex items-center gap-2 overflow-x-auto">
+        <div className="md:hidden border-b border-border bg-card px-4 py-2 flex items-center gap-2 overflow-x-auto">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs text-muted-foreground whitespace-nowrap border border-transparent"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-muted-foreground whitespace-nowrap border border-transparent transition-all"
               activeClassName="bg-primary/10 text-primary border-primary/20 font-medium"
             >
               <item.icon className="w-3.5 h-3.5" />
@@ -132,13 +153,13 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
           <ThemeToggle className="shrink-0" />
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs text-muted-foreground whitespace-nowrap"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-muted-foreground whitespace-nowrap hover:text-destructive"
           >
             <LogOut className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Content */}
+        {/* Page content */}
         <main className="flex-1 p-6 md:p-8 max-w-[1200px] mx-auto w-full">
           {children}
         </main>

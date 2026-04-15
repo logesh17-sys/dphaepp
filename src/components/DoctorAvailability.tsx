@@ -73,60 +73,63 @@ export function DoctorAvailabilityEditor({ doctorId }: { doctorId: string }) {
   };
 
   return (
-    <div className="clinical-card-static space-y-4">
-      <h3 className="text-sm font-semibold text-foreground">Availability Status</h3>
+    <div className="clinical-card-static">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        {/* Title */}
+        <h3 className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">Availability Status</h3>
 
-      <div className="space-y-2">
-        {[
-          { label: 'Available today', value: 'available', icon: '🟢' },
-          { label: 'On leave', value: 'leave', icon: '🟠' },
-          { label: 'Busy — appointments only', value: 'busy', icon: '🟡' },
-        ].map((opt) => (
-          <label
-            key={opt.value}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-md cursor-pointer border transition-colors ${
-              status.type === opt.value
-                ? 'border-primary/40 bg-primary/8 text-primary'
-                : 'border-border hover:bg-muted/50 text-muted-foreground'
-            }`}
-          >
-            <input
-              type="radio"
-              name="availability"
-              value={opt.value}
-              checked={status.type === opt.value}
-              onChange={() => setStatus({ type: opt.value as AvailabilityStatus['type'] } as AvailabilityStatus)}
-              className="sr-only"
-            />
-            <span>{opt.icon}</span>
-            <span className="text-sm font-medium">{opt.label}</span>
-          </label>
-        ))}
-      </div>
+        {/* Radio options — horizontal row */}
+        <div className="flex flex-wrap gap-2 flex-1">
+          {[
+            { label: 'Available today', value: 'available', icon: '🟢' },
+            { label: 'On leave', value: 'leave', icon: '🟠' },
+            { label: 'Busy — appointments only', value: 'busy', icon: '🟡' },
+          ].map((opt) => (
+            <label
+              key={opt.value}
+              className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer border text-xs font-medium transition-colors ${
+                status.type === opt.value
+                  ? 'border-primary/40 bg-primary/8 text-primary'
+                  : 'border-border hover:bg-muted/50 text-muted-foreground'
+              }`}
+            >
+              <input
+                type="radio"
+                name="availability"
+                value={opt.value}
+                checked={status.type === opt.value}
+                onChange={() => setStatus({ type: opt.value as AvailabilityStatus['type'] } as AvailabilityStatus)}
+                className="sr-only"
+              />
+              <span className="text-sm">{opt.icon}</span>
+              {opt.label}
+            </label>
+          ))}
+        </div>
 
-      {status.type === 'leave' && (
-        <div>
-          <label className="text-xs text-muted-foreground block mb-1">Leave ends on</label>
+        {/* Leave date (only when on-leave selected) */}
+        {status.type === 'leave' && (
           <input
             type="date"
             value={leaveDate}
             min={format(new Date(), 'yyyy-MM-dd')}
             onChange={(e) => setLeaveDate(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-md border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="px-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 shrink-0 w-36"
           />
+        )}
+
+        {/* Save button */}
+        <button
+          onClick={handleSave}
+          className="px-5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+        >
+          {saved ? '✓ Saved' : 'Update'}
+        </button>
+
+        {/* Current badge */}
+        <div className="shrink-0">
+          <AvailabilityBadge doctorId={doctorId} />
         </div>
-      )}
-
-      <button
-        onClick={handleSave}
-        className="w-full px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
-      >
-        {saved ? '✓ Saved' : 'Update Status'}
-      </button>
-
-      <div className="pt-1">
-        <p className="text-xs text-muted-foreground mb-1">Current status shown to patients:</p>
-        <AvailabilityBadge doctorId={doctorId} />
       </div>
     </div>
   );

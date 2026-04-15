@@ -37,7 +37,10 @@ const tooltipStyle = {
     borderRadius: '8px',
     fontSize: '12px',
     boxShadow: 'var(--clinical-shadow)',
+    color: '#F59E0B',
   },
+  labelStyle: { color: '#F59E0B' },
+  itemStyle: { color: '#F59E0B' },
 };
 
 export function MonthlyChart({ prescriptions }: StatsChartProps) {

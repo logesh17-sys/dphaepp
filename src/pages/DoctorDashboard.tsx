@@ -56,15 +56,15 @@ const DoctorDashboard = () => {
         {/* Greeting */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-            {getGreeting()}, {currentUser.name.split(' ')[0]}
+            {getGreeting()}, {currentUser.name}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             {format(new Date(), 'EEEE, d MMMM yyyy')} · Overview of your clinical activity
           </p>
         </motion.div>
 
-        {/* Stats + Availability */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        {/* Stats */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {stats.map((stat, i) => (
             <motion.div
               key={stat.label}
@@ -84,12 +84,12 @@ const DoctorDashboard = () => {
               </div>
             </motion.div>
           ))}
-
-          {/* Availability quick-status */}
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="clinical-card-static flex items-center justify-center">
-            <DoctorAvailabilityEditor doctorId={currentUser.id} />
-          </motion.div>
         </div>
+
+        {/* Availability — full-width horizontal */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+          <DoctorAvailabilityEditor doctorId={currentUser.id} />
+        </motion.div>
 
         {/* Core charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

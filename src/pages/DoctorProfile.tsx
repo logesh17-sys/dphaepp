@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Lock } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { DoctorAvailabilityEditor } from '@/components/DoctorAvailability';
 
 const DoctorProfile = () => {
   const { currentUser } = useAuth();
@@ -86,6 +87,11 @@ const DoctorProfile = () => {
               </div>
             ))}
           </div>
+        </motion.div>
+
+        {/* Availability */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
+          <DoctorAvailabilityEditor doctorId={currentUser.id} />
         </motion.div>
 
         {/* Change password */}

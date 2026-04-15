@@ -3,9 +3,11 @@ import PrescriptionCard from '@/components/PrescriptionCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { getPrescriptionsByPatient } from '@/lib/db';
 import { PatientHealthSummary } from '@/components/PatientHealthSummary';
+import { MedicalHistoryTimeline } from '@/components/MedicalHistoryTimeline';
+import { MedicineReminders } from '@/components/MedicineReminders';
 import { motion } from 'framer-motion';
-import { FileText, Calendar, Activity } from 'lucide-react';
-import { useMemo } from 'react';
+import { FileText, Calendar, Activity, Clock } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 
 function getGreeting(): string {
@@ -17,6 +19,7 @@ function getGreeting(): string {
 
 const PatientDashboard = () => {
   const { currentUser } = useAuth();
+  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'reminders'>('overview');
 
   const prescriptions = useMemo(() => {
     if (!currentUser) return [];
@@ -41,14 +44,17 @@ const PatientDashboard = () => {
 
   if (!currentUser) return null;
 
+  const tabs = [
+    { id: 'overview' as const, label: 'Overview' },
+    { id: 'timeline' as const, label: 'Medical History' },
+    { id: 'reminders' as const, label: 'Reminders' },
+  ];
+
   return (
     <DashboardLayout user={currentUser}>
       <div className="space-y-8">
         {/* Greeting */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-2xl font-semibold text-foreground tracking-tight">
             {getGreeting()}, {currentUser.name.split(' ')[0]}
           </h1>
@@ -80,30 +86,66 @@ const PatientDashboard = () => {
           ))}
         </div>
 
-        {/* Health Summary */}
-        <div>
-          <h2 className="text-lg font-semibold text-foreground mb-4">Health Summary</h2>
-          <PatientHealthSummary patientId={currentUser.id} />
+        {/* Tab bar */}
+        <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
+                activeTab === tab.id
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* Prescriptions */}
-        <div>
-          <h2 className="text-lg font-semibold text-foreground mb-4">My Prescriptions</h2>
-          <div className="space-y-3">
-            {prescriptions.length === 0 ? (
-              <div className="text-center py-12">
-                <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">
-                  No prescriptions yet. Your doctor's prescriptions will appear here.
-                </p>
+        {/* Tab content */}
+        {activeTab === 'overview' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground mb-4">Health Summary</h2>
+              <PatientHealthSummary patientId={currentUser.id} />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-foreground mb-4">My Prescriptions</h2>
+              <div className="space-y-3">
+                {prescriptions.length === 0 ? (
+                  <div className="text-center py-12">
+                    <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground">
+                      No prescriptions yet. Your doctor's prescriptions will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  prescriptions.map((rx) => (
+                    <PrescriptionCard key={rx.id} prescription={rx} basePath="/patient" />
+                  ))
+                )}
               </div>
-            ) : (
-              prescriptions.map((rx) => (
-                <PrescriptionCard key={rx.id} prescription={rx} basePath="/patient" />
-              ))
-            )}
-          </div>
-        </div>
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'timeline' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-primary" />
+              Medical History Timeline
+            </h2>
+            <MedicalHistoryTimeline patientId={currentUser.id} />
+          </motion.div>
+        )}
+
+        {activeTab === 'reminders' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className="text-lg font-semibold text-foreground mb-6">Medicine Reminders</h2>
+            <MedicineReminders patientId={currentUser.id} />
+          </motion.div>
+        )}
       </div>
     </DashboardLayout>
   );

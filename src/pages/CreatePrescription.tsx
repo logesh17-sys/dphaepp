@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { motion } from 'framer-motion';
 import { Plus, Trash2, CheckCircle2, Search, AlertCircle, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { DrugInteractionChecker } from '@/components/DrugInteractionChecker';
 
 interface MedicineInput {
   name: string;
@@ -269,6 +270,9 @@ const CreatePrescription = () => {
               ))}
             </div>
           </div>
+
+          {/* Drug Interaction Checker */}
+          <DrugInteractionChecker medicines={medicines} />
 
           {/* Instructions */}
           <div className="space-y-2">

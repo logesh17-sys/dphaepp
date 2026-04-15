@@ -13,7 +13,9 @@ import {
   User as UserIcon,
   Users,
   LogOut,
+  MapPin,
 } from 'lucide-react';
+import { AvailabilityBadge } from '@/components/DoctorAvailability';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -41,6 +43,7 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
     : [
         { to: '/patient', icon: LayoutDashboard, label: 'Dashboard', end: true },
         { to: '/patient/prescriptions', icon: FileText, label: 'My Prescriptions', end: false },
+        { to: '/patient/pharmacies', icon: MapPin, label: 'Pharmacy Locator', end: false },
         { to: '/patient/profile', icon: UserIcon, label: 'Profile', end: false },
       ];
 
@@ -82,6 +85,11 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
               <p className="text-[10px] text-muted-foreground capitalize">{user.role}</p>
             </div>
           </div>
+          {isDoctor && (
+            <div className="px-3 pb-1">
+              <AvailabilityBadge doctorId={user.id} />
+            </div>
+          )}
           <ConfirmDialog
             trigger={
               <button className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted/50 transition-colors duration-200">

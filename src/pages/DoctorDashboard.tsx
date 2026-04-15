@@ -2,10 +2,11 @@ import DashboardLayout from '@/components/DashboardLayout';
 import PrescriptionCard from '@/components/PrescriptionCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { getPrescriptionsByDoctor } from '@/lib/db';
-import { MonthlyChart, DiagnosisChart } from '@/components/StatsChart';
+import { MonthlyChart, DiagnosisChart, TopMedicinesChart, WeeklyLoadChart, PatientDemographicsChart } from '@/components/StatsChart';
+import { DoctorAvailabilityEditor } from '@/components/DoctorAvailability';
 import { motion } from 'framer-motion';
-import { FileText, Users, TrendingUp } from 'lucide-react';
-import { useMemo } from 'react';
+import { FileText, Users, TrendingUp, BarChart2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 
 function getGreeting(): string {
@@ -17,6 +18,7 @@ function getGreeting(): string {
 
 const DoctorDashboard = () => {
   const { currentUser } = useAuth();
+  const [showAnalytics, setShowAnalytics] = useState(false);
 
   const prescriptions = useMemo(() => {
     if (!currentUser) return [];
@@ -26,12 +28,10 @@ const DoctorDashboard = () => {
   const stats = useMemo(() => {
     const total = prescriptions.length;
     const now = new Date();
-
     const startOfWeek = new Date(now);
     startOfWeek.setDate(now.getDate() - now.getDay());
     startOfWeek.setHours(0, 0, 0, 0);
     const thisWeek = prescriptions.filter((rx) => new Date(rx.createdAt) >= startOfWeek).length;
-
     const uniquePatients = new Set(
       prescriptions
         .filter((rx) => {
@@ -54,10 +54,7 @@ const DoctorDashboard = () => {
     <DashboardLayout user={currentUser}>
       <div className="space-y-8">
         {/* Greeting */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-2xl font-semibold text-foreground tracking-tight">
             {getGreeting()}, {currentUser.name.split(' ')[0]}
           </h1>
@@ -66,8 +63,8 @@ const DoctorDashboard = () => {
           </p>
         </motion.div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Stats + Availability */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {stats.map((stat, i) => (
             <motion.div
               key={stat.label}
@@ -87,12 +84,43 @@ const DoctorDashboard = () => {
               </div>
             </motion.div>
           ))}
+
+          {/* Availability quick-status */}
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="clinical-card-static flex items-center justify-center">
+            <DoctorAvailabilityEditor doctorId={currentUser.id} />
+          </motion.div>
         </div>
 
-        {/* Charts */}
+        {/* Core charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <MonthlyChart prescriptions={prescriptions} />
           <DiagnosisChart prescriptions={prescriptions} />
+        </div>
+
+        {/* Analytics toggle */}
+        <div>
+          <button
+            onClick={() => setShowAnalytics(v => !v)}
+            className="flex items-center gap-2 text-sm font-semibold text-foreground mb-4 hover:text-primary transition-colors"
+          >
+            <BarChart2 className="w-4 h-4" />
+            Analytics Dashboard
+            <span className="text-xs text-muted-foreground font-normal ml-1">
+              {showAnalytics ? '▲ hide' : '▼ show'}
+            </span>
+          </button>
+
+          {showAnalytics && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+            >
+              <TopMedicinesChart prescriptions={prescriptions} />
+              <WeeklyLoadChart prescriptions={prescriptions} />
+              <PatientDemographicsChart prescriptions={prescriptions} />
+            </motion.div>
+          )}
         </div>
 
         {/* Recent prescriptions */}

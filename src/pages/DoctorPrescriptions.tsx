@@ -1,24 +1,24 @@
 import DashboardLayout from '@/components/DashboardLayout';
 import PrescriptionCard from '@/components/PrescriptionCard';
 import { useAuth } from '@/contexts/AuthContext';
-import { getPrescriptionsByDoctor } from '@/lib/db';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { useState, useMemo } from 'react';
+import { useDoctorPrescriptions } from '@/hooks/usePrescriptions';
 
 const DoctorPrescriptions = () => {
   const { currentUser } = useAuth();
   const [search, setSearch] = useState('');
 
-  const prescriptions = useMemo(() => {
-    if (!currentUser) return [];
-    return getPrescriptionsByDoctor(currentUser.id);
-  }, [currentUser]);
+  const { prescriptions } = useDoctorPrescriptions(currentUser?.id);
 
-  const filtered = prescriptions.filter(
-    (rx) =>
-      rx.diagnosis.toLowerCase().includes(search.toLowerCase()) ||
-      rx.patientName.toLowerCase().includes(search.toLowerCase())
+  const filtered = useMemo(() =>
+    prescriptions.filter(
+      (rx) =>
+        rx.diagnosis.toLowerCase().includes(search.toLowerCase()) ||
+        rx.patientName.toLowerCase().includes(search.toLowerCase())
+    ),
+    [prescriptions, search]
   );
 
   if (!currentUser) return null;

@@ -1,7 +1,6 @@
 import DashboardLayout from '@/components/DashboardLayout';
 import PrescriptionCard from '@/components/PrescriptionCard';
 import { useAuth } from '@/contexts/AuthContext';
-import { getPrescriptionsByPatient } from '@/lib/db';
 import { PatientHealthSummary } from '@/components/PatientHealthSummary';
 import { MedicalHistoryTimeline } from '@/components/MedicalHistoryTimeline';
 import { MedicineReminders } from '@/components/MedicineReminders';
@@ -9,6 +8,7 @@ import { motion } from 'framer-motion';
 import { FileText, Calendar, Activity, Clock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
+import { usePatientPrescriptions } from '@/hooks/usePrescriptions';
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -21,10 +21,7 @@ const PatientDashboard = () => {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'reminders'>('overview');
 
-  const prescriptions = useMemo(() => {
-    if (!currentUser) return [];
-    return getPrescriptionsByPatient(currentUser.id);
-  }, [currentUser]);
+  const { prescriptions } = usePatientPrescriptions(currentUser?.id);
 
   const stats = useMemo(() => {
     const total = prescriptions.length;

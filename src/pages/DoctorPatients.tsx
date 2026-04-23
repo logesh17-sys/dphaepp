@@ -1,6 +1,6 @@
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { getPatientsByDoctor, getPrescriptionsForPatientByDoctor } from '@/lib/db';
+import { getPatientsByDoctor, getPrescriptionsForPatientByDoctor, type PatientWithStats } from '@/lib/db';
 import { UserAvatar } from '@/components/UserAvatar';
 import { PrescriptionCard } from '@/components/PrescriptionCard';
 import { PatientHealthSummary } from '@/components/PatientHealthSummary';
@@ -9,28 +9,39 @@ import { Button } from '@/components/ui/button';
 import { Search, ChevronRight, ArrowLeft, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import type { Prescription } from '@/types';
 
 const DoctorPatients = () => {
   const { currentUser } = useAuth();
   const [search, setSearch] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
+  const [patients, setPatients] = useState<PatientWithStats[]>([]);
+  const [selectedPrescriptions, setSelectedPrescriptions] = useState<Prescription[]>([]);
 
-  const patients = useMemo(() => {
-    if (!currentUser) return [];
-    return getPatientsByDoctor(currentUser.id);
+  // Load all patients for this doctor
+  useEffect(() => {
+    if (!currentUser) return;
+    getPatientsByDoctor(currentUser.id).then(setPatients).catch(() => setPatients([]));
   }, [currentUser]);
 
-  const filtered = patients.filter((p) =>
-    p.patient.name.toLowerCase().includes(search.toLowerCase()) ||
-    (p.patient.aadhaarNumber || '').includes(search.replace(/\s/g, ''))
+  // Load prescriptions when a patient is selected
+  useEffect(() => {
+    if (!currentUser || !selectedPatientId) { setSelectedPrescriptions([]); return; }
+    getPrescriptionsForPatientByDoctor(currentUser.id, selectedPatientId)
+      .then(setSelectedPrescriptions)
+      .catch(() => setSelectedPrescriptions([]));
+  }, [currentUser, selectedPatientId]);
+
+  const filtered = useMemo(() =>
+    patients.filter((p) =>
+      p.patient.name.toLowerCase().includes(search.toLowerCase()) ||
+      (p.patient.aadhaarNumber || '').includes(search.replace(/\s/g, ''))
+    ),
+    [patients, search]
   );
 
   const selectedPatient = patients.find((p) => p.patient.id === selectedPatientId);
-  const selectedPrescriptions = useMemo(() => {
-    if (!currentUser || !selectedPatientId) return [];
-    return getPrescriptionsForPatientByDoctor(currentUser.id, selectedPatientId);
-  }, [currentUser, selectedPatientId]);
 
   if (!currentUser) return null;
 

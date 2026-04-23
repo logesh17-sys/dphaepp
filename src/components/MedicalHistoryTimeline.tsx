@@ -1,15 +1,18 @@
-import { useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { getPrescriptionsByPatient } from '@/lib/db';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { Activity, CheckCircle, Clock, Stethoscope } from 'lucide-react';
 import { PrescriptionStatusBadge } from '@/components/PrescriptionStatusBadge';
+import type { Prescription } from '@/types';
 
 export function MedicalHistoryTimeline({ patientId }: { patientId: string }) {
-  const prescriptions = useMemo(
-    () => getPrescriptionsByPatient(patientId),
-    [patientId]
-  );
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
+
+  useEffect(() => {
+    if (!patientId) return;
+    getPrescriptionsByPatient(patientId).then(setPrescriptions).catch(() => setPrescriptions([]));
+  }, [patientId]);
 
   if (prescriptions.length === 0) {
     return (

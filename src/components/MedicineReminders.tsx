@@ -34,12 +34,18 @@ export function MedicineReminders({ patientId }: { patientId: string }) {
   const [adding, setAdding] = useState(false);
   const [newTime, setNewTime] = useState('08:00');
   const [newMed, setNewMed] = useState('');
+  const [activeMeds, setActiveMeds] = useState<{ name: string; dosage: string }[]>([]);
 
-  // Get active medicine names for quick-add
-  const activeMeds = (() => {
-    const rxs = getPrescriptionsByPatient(patientId).filter(r => r.status === 'active');
-    return rxs.flatMap(r => r.medicines.map(m => ({ name: m.name, dosage: m.dosage })));
-  })();
+  // Load active medicines async from backend
+  useEffect(() => {
+    if (!patientId) return;
+    getPrescriptionsByPatient(patientId).then((rxs) => {
+      const meds = rxs
+        .filter((r) => r.status === 'active')
+        .flatMap((r) => r.medicines.map((m) => ({ name: m.name, dosage: m.dosage })));
+      setActiveMeds(meds);
+    }).catch(() => setActiveMeds([]));
+  }, [patientId]);
 
   // Request notification permission
   useEffect(() => {

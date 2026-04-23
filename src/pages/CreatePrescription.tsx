@@ -31,6 +31,7 @@ const CreatePrescription = () => {
   const [nameResults, setNameResults] = useState<User[]>([]);
   const [foundPatient, setFoundPatient] = useState<User | null>(null);
   const [patientNotFound, setPatientNotFound] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [diagnosis, setDiagnosis] = useState('');
   const [instructions, setInstructions] = useState('');
   const [medicines, setMedicines] = useState<MedicineInput[]>([
@@ -43,23 +44,33 @@ const CreatePrescription = () => {
     return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
   };
 
-  const handleAadhaarSearch = () => {
+  const handleAadhaarSearch = async () => {
     setPatientNotFound(false);
     setFoundPatient(null);
     setNameResults([]);
     if (aadhaar.replace(/\s/g, '').length !== 12) return;
-    const patient = findPatientByAadhaar(aadhaar);
-    if (patient) setFoundPatient(patient);
-    else setPatientNotFound(true);
+    setSearching(true);
+    try {
+      const patient = await findPatientByAadhaar(aadhaar);
+      if (patient) setFoundPatient(patient);
+      else setPatientNotFound(true);
+    } finally {
+      setSearching(false);
+    }
   };
 
-  const handleNameSearch = () => {
+  const handleNameSearch = async () => {
     setPatientNotFound(false);
     setFoundPatient(null);
     if (!nameQuery.trim()) return;
-    const results = searchPatientsByName(nameQuery);
-    setNameResults(results);
-    if (results.length === 0) setPatientNotFound(true);
+    setSearching(true);
+    try {
+      const results = await searchPatientsByName(nameQuery);
+      setNameResults(results);
+      if (results.length === 0) setPatientNotFound(true);
+    } finally {
+      setSearching(false);
+    }
   };
 
   const selectPatient = (patient: User) => {
@@ -81,7 +92,7 @@ const CreatePrescription = () => {
     setMedicines(updated);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!currentUser || !foundPatient) return;
 
     if (medicines.some((m) => !m.name.trim())) {
@@ -89,24 +100,28 @@ const CreatePrescription = () => {
       return;
     }
 
-    createPrescription({
-      doctorId: currentUser.id,
-      doctorName: currentUser.name,
-      hospitalName: currentUser.hospitalName || '',
-      patientId: foundPatient.id,
-      patientName: foundPatient.name,
-      patientAadhaar: foundPatient.aadhaarNumber || '',
-      diagnosis,
-      medicines,
-      instructions,
-    });
+    try {
+      await createPrescription({
+        doctorId: currentUser.id,
+        doctorName: currentUser.name,
+        hospitalName: currentUser.hospitalName || '',
+        patientId: foundPatient.id,
+        patientName: foundPatient.name,
+        patientAadhaar: foundPatient.aadhaarNumber || '',
+        diagnosis,
+        medicines,
+        instructions,
+      });
 
-    setSubmitted(true);
-    toast.success('Prescription issued successfully!', {
-      description: `E-prescription for ${foundPatient.name} is now accessible in their portal.`,
-    });
+      setSubmitted(true);
+      toast.success('Prescription issued successfully!', {
+        description: `E-prescription for ${foundPatient.name} is now accessible in their portal.`,
+      });
 
-    setTimeout(() => navigate('/doctor/prescriptions'), 2000);
+      setTimeout(() => navigate('/doctor/prescriptions'), 2000);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to create prescription.');
+    }
   };
 
   if (!currentUser) return null;
@@ -152,7 +167,7 @@ const CreatePrescription = () => {
                   className="tabular-nums flex-1"
                   maxLength={14}
                 />
-                <Button type="button" variant="outline" onClick={handleAadhaarSearch}>
+                <Button type="button" variant="outline" onClick={handleAadhaarSearch} disabled={searching}>
                   <Search className="w-4 h-4" />
                 </Button>
               </div>
@@ -169,7 +184,7 @@ const CreatePrescription = () => {
                     }}
                     className="flex-1"
                   />
-                  <Button type="button" variant="outline" onClick={handleNameSearch}>
+                  <Button type="button" variant="outline" onClick={handleNameSearch} disabled={searching}>
                     <Search className="w-4 h-4" />
                   </Button>
                 </div>

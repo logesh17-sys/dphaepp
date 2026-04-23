@@ -18,6 +18,7 @@ import PatientPrescriptions from "./pages/PatientPrescriptions";
 import PatientProfile from "./pages/PatientProfile";
 import PrescriptionView from "./pages/PrescriptionView";
 import PharmacyLocator from "./pages/PharmacyLocator";
+import PatientAccessWizard from "./pages/PatientAccessWizard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/doctor/prescribe" element={<ProtectedRoute requiredRole="doctor"><CreatePrescription /></ProtectedRoute>} />
             <Route path="/doctor/profile" element={<ProtectedRoute requiredRole="doctor"><DoctorProfile /></ProtectedRoute>} />
             <Route path="/doctor/patients" element={<ProtectedRoute requiredRole="doctor"><DoctorPatients /></ProtectedRoute>} />
+            <Route path="/doctor/patient-access" element={<ProtectedRoute requiredRole="doctor"><PatientAccessWizard /></ProtectedRoute>} />
             <Route path="/doctor/prescription/:id" element={<ProtectedRoute requiredRole="doctor"><PrescriptionView /></ProtectedRoute>} />
             <Route path="/patient" element={<ProtectedRoute requiredRole="patient"><PatientDashboard /></ProtectedRoute>} />
             <Route path="/patient/prescriptions" element={<ProtectedRoute requiredRole="patient"><PatientPrescriptions /></ProtectedRoute>} />

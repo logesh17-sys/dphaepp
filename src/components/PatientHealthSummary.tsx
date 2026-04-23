@@ -1,9 +1,7 @@
-import { generatePatientSummary, type PatientHealthSummary as SummaryData } from '@/lib/db';
+import { generatePatientSummary, type PatientHealthSummary as SummaryData } from '@/lib/api';
 import {
   generateAISummary,
   askFollowUp,
-  getGeminiKey,
-  setGeminiKey,
   type AIChatMessage,
 } from '@/lib/aiHealth';
 import { PrescriptionStatusBadge } from '@/components/PrescriptionStatusBadge';
@@ -22,14 +20,13 @@ import {
   Sparkles,
   Send,
   Loader2,
-  Key,
-  X,
   MessageCircle,
   ChevronDown,
   ChevronUp,
   AlertCircle,
 } from 'lucide-react';
-import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+
 
 interface PatientHealthSummaryProps {
   patientId: string;
@@ -42,10 +39,21 @@ interface PatientHealthSummaryProps {
 
 export function PatientHealthSummary({ patientId, patientName }: PatientHealthSummaryProps) {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
+  const [summary, setSummary] = useState<SummaryData | null>(null);
 
-  const summary = useMemo(() => {
-    return generatePatientSummary(patientId);
+  useEffect(() => {
+    if (!patientId) return;
+    generatePatientSummary(patientId).then(setSummary).catch(() => setSummary(null));
   }, [patientId]);
+
+  if (!summary) {
+    return (
+      <div className="clinical-card-static animate-pulse">
+        <div className="h-4 bg-muted rounded w-1/3 mb-3" />
+        <div className="h-3 bg-muted rounded w-2/3" />
+      </div>
+    );
+  }
 
   if (summary.totalPrescriptions === 0) {
     return (
@@ -220,8 +228,6 @@ function AISummaryPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showChat, setShowChat] = useState(false);
-  const [apiKey, setApiKey] = useState<string>(() => getGeminiKey() || '');
-  const [showKeyInput, setShowKeyInput] = useState(!getGeminiKey());
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -230,11 +236,8 @@ function AISummaryPanel({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatHistory, loading]);
 
-  // Save key and generate summary
-  const handleSaveKey = useCallback(async () => {
-    if (!apiKey.trim()) return;
-    setGeminiKey(apiKey.trim());
-    setShowKeyInput(false);
+  // Generate AI summary on mount
+  const generateSummary = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -243,18 +246,15 @@ function AISummaryPanel({
       setChatHistory([{ role: 'model', text: result, timestamp: Date.now() }]);
     } catch (err: any) {
       setError(err.message || 'Failed to generate AI summary');
-      if (err.message?.includes('API key')) {
-        setShowKeyInput(true);
-      }
     } finally {
       setLoading(false);
     }
-  }, [apiKey, summary, patientName]);
+  }, [summary, patientName]);
 
-  // Generate summary on mount if key exists
+  // Auto-generate on mount
   useEffect(() => {
-    if (getGeminiKey() && !aiSummary && !loading) {
-      handleSaveKey();
+    if (!aiSummary && !loading) {
+      generateSummary();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -292,17 +292,9 @@ function AISummaryPanel({
           <h3 className="text-sm font-semibold text-foreground">
             AI Health Summary {patientName ? `— ${patientName}` : ''}
           </h3>
+          <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">Offline AI</span>
         </div>
         <div className="flex items-center gap-1.5">
-          {!showKeyInput && (
-            <button
-              onClick={() => setShowKeyInput(true)}
-              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-              title="Change API key"
-            >
-              <Key className="w-3.5 h-3.5" />
-            </button>
-          )}
           {aiSummary && (
             <button
               onClick={() => setShowChat(!showChat)}
@@ -318,49 +310,6 @@ function AISummaryPanel({
           )}
         </div>
       </div>
-
-      {/* API Key Setup */}
-      <AnimatePresence>
-        {showKeyInput && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mb-3"
-          >
-            <div className="p-3 rounded-lg bg-muted/50 border border-border space-y-2">
-              <p className="text-xs text-muted-foreground">
-                Enter your <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-primary font-medium hover:underline">Google Gemini API key</a> to enable AI-powered health insights.
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="AIza..."
-                  className="flex-1 px-3 py-1.5 rounded-md text-xs bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  onKeyDown={(e) => e.key === 'Enter' && handleSaveKey()}
-                />
-                <button
-                  onClick={handleSaveKey}
-                  disabled={!apiKey.trim() || loading}
-                  className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity"
-                >
-                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Activate'}
-                </button>
-                {getGeminiKey() && (
-                  <button
-                    onClick={() => setShowKeyInput(false)}
-                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Error */}
       {error && (
@@ -380,11 +329,11 @@ function AISummaryPanel({
         <div className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap ai-summary-text">
           <AIFormattedText text={chatHistory[0]?.text || aiSummary} />
         </div>
-      ) : !showKeyInput ? (
+      ) : (
         <p className="text-sm text-muted-foreground py-4 text-center">
           {summary.narrativeSummary}
         </p>
-      ) : null}
+      )}
 
       {/* Summary stats row (always visible) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-border">

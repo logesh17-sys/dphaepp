@@ -29,7 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const init = async () => {
       await seedDemoData();
-      const user = getSessionUser();
+      // getSessionUser is now async (fetch to backend)
+      const user = await getSessionUser();
       if (user) setCurrentUser(user);
       setIsLoading(false);
     };

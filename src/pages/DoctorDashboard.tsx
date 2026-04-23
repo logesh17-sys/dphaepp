@@ -1,13 +1,15 @@
 import DashboardLayout from '@/components/DashboardLayout';
 import PrescriptionCard from '@/components/PrescriptionCard';
 import { useAuth } from '@/contexts/AuthContext';
-import { getPrescriptionsByDoctor } from '@/lib/db';
 import { MonthlyChart, DiagnosisChart, TopMedicinesChart, WeeklyLoadChart, PatientDemographicsChart } from '@/components/StatsChart';
 import { DoctorAvailabilityEditor } from '@/components/DoctorAvailability';
 import { motion } from 'framer-motion';
-import { FileText, Users, TrendingUp, BarChart2 } from 'lucide-react';
+import { FileText, Users, TrendingUp, BarChart2, ShieldCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
+import { useDoctorPrescriptions } from '@/hooks/usePrescriptions';
+import { useNavigate } from 'react-router-dom';
+
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -19,11 +21,9 @@ function getGreeting(): string {
 const DoctorDashboard = () => {
   const { currentUser } = useAuth();
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const navigate = useNavigate();
 
-  const prescriptions = useMemo(() => {
-    if (!currentUser) return [];
-    return getPrescriptionsByDoctor(currentUser.id);
-  }, [currentUser]);
+  const { prescriptions } = useDoctorPrescriptions(currentUser?.id);
 
   const stats = useMemo(() => {
     const total = prescriptions.length;
@@ -90,6 +90,36 @@ const DoctorDashboard = () => {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
           <DoctorAvailabilityEditor doctorId={currentUser.id} />
         </motion.div>
+
+        {/* Patient Access */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.18 }}
+          className="clinical-card-static cursor-pointer group hover:border-primary/40 transition-all"
+          onClick={() => navigate('/doctor/patient-access')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={e => e.key === 'Enter' && navigate('/doctor/patient-access')}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
+                <ShieldCheck className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground text-sm">Patient Access via OTP</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Request OTP-verified access to a patient's full medical history
+                </p>
+              </div>
+            </div>
+            <span className="text-xs text-muted-foreground group-hover:text-primary transition-colors">
+              Open →
+            </span>
+          </div>
+        </motion.div>
+
 
         {/* Core charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

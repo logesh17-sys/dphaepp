@@ -119,4 +119,4 @@ This project is for demonstration purposes. Update this section with your licens
 
 ---
 
-**Made with ❤️ using [Vite](https://vitejs.dev/), [React](https://react.dev/), and [shadcn/ui](https://ui.shadcn.com/).**
+**Made using [Vite](https://vitejs.dev/), [React](https://react.dev/), and [shadcn/ui](https://ui.shadcn.com/).**

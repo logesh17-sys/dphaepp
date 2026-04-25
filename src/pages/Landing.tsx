@@ -54,7 +54,7 @@ const PANELS = [
   <>
     <div className="dphep-panel-title">🏥 Clinic Profile</div>
     <div className="dphep-field-row" style={{ marginBottom: 14 }}>
-      <div style={{ width: 48, height: 48, borderRadius: 10, background: 'rgba(220,38,38,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>🏥</div>
+      <div style={{ width: 48, height: 48, borderRadius: 10, background: 'rgba(239,68,68,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>🏥</div>
       <div><div style={{ fontSize: 13, fontWeight: 600, color: '#F1F5FF' }}>City Care Clinic</div><div style={{ fontSize: 11, color: '#6B7A99' }}>Multi-specialty</div></div>
     </div>
     <div className="dphep-bar" style={{ width: '80%', marginBottom: 6 }} />
@@ -71,10 +71,10 @@ const PANELS = [
   <>
     <div className="dphep-panel-title">💊 Prescription Builder</div>
     <div className="dphep-field-row"><span className="dphep-pill">Rx</span><span style={{ fontSize: 13, color: '#F1F5FF' }}>Amoxicillin 500mg</span></div>
-    <div className="dphep-field-row"><span className="dphep-pill amber">Dose</span><span style={{ fontSize: 11, color: '#6B7A99' }}>1×3×5 days</span></div>
+    <div className="dphep-field-row"><span className="dphep-pill">Dose</span><span style={{ fontSize: 11, color: '#6B7A99' }}>1×3×5 days</span></div>
     <div style={{ height: 1, background: '#1F2B42', margin: '10px 0' }} />
     <div className="dphep-field-row"><span className="dphep-pill">Rx</span><span style={{ fontSize: 13, color: '#F1F5FF' }}>Pantoprazole 40mg</span></div>
-    <div className="dphep-field-row"><span className="dphep-pill amber">Dose</span><span style={{ fontSize: 11, color: '#6B7A99' }}>1×1×7 days</span></div>
+    <div className="dphep-field-row"><span className="dphep-pill">Dose</span><span style={{ fontSize: 11, color: '#6B7A99' }}>1×1×7 days</span></div>
   </>,
   <>
     <div className="dphep-panel-title">📤 Patient Receives Instantly</div>
@@ -174,7 +174,7 @@ export default function Landing() {
                 <span style={{ fontSize: 13, fontWeight: 600, color: '#F1F5FF' }}>💊 Today's Prescriptions</span>
                 <span className="dphep-live-badge">● Live</span>
               </div>
-              {[['#DC2626','Amoxicillin 500mg','1 tab × 3 times × 5 days'],['#F59E0B','Pantoprazole 40mg','1 tab × 1 time × 7 days'],['#10B981','Metformin 500mg','1 tab × 2 times · ongoing']].map(([c,n,d]) => (
+              {[['#EF4444','Amoxicillin 500mg','1 tab × 3 times × 5 days'],['#EF4444','Pantoprazole 40mg','1 tab × 1 time × 7 days'],['#10B981','Metformin 500mg','1 tab × 2 times · ongoing']].map(([c,n,d]) => (
                 <div className="dphep-rx-row" key={n}>
                   <div className="dphep-rx-dot" style={{ background: c }} />
                   <div><div className="dphep-rx-name">{n}</div><div className="dphep-rx-dose">{d}</div></div>
@@ -303,17 +303,17 @@ const CSS = `
 }
 .dphep-nav::before{
   content:'';position:absolute;top:0;left:0;right:0;height:2px;
-  background:linear-gradient(90deg,transparent,#DC2626,#F59E0B,transparent);
+  background:linear-gradient(90deg,transparent,#EF4444,#EF4444,transparent);
 }
 .dphep-nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
 .dphep-logo-icon{
   width:36px;height:36px;border-radius:10px;
-  background:linear-gradient(135deg,#DC2626,#EF4444);
+  background:linear-gradient(135deg,#EF4444,#EF4444);
   display:flex;align-items:center;justify-content:center;
-  box-shadow:0 0 16px rgba(220,38,38,.45);flex-shrink:0;
+  box-shadow:0 0 16px rgba(239,68,68,.45);flex-shrink:0;
 }
 .dphep-logo-text{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;color:#F1F5FF}
-.dphep-logo-text span{color:#F59E0B}
+.dphep-logo-text span{color:#EF4444}
 .dphep-nav-links{display:flex;gap:32px;list-style:none}
 .dphep-nav-links a{font-size:14px;font-weight:500;color:#6B7A99;text-decoration:none;transition:color .15s}
 .dphep-nav-links a:hover{color:#F1F5FF}
@@ -322,7 +322,7 @@ const CSS = `
   background:transparent;border:1px solid #243050;color:#6B7A99;
   text-decoration:none;transition:all .2s;
 }
-.dphep-nav-login:hover{border-color:#DC2626;color:#F1F5FF}
+.dphep-nav-login:hover{border-color:#EF4444;color:#F1F5FF}
 
 /* HERO */
 .dphep-hero{
@@ -331,14 +331,14 @@ const CSS = `
 }
 .dphep-hero-geo{
   position:absolute;top:0;right:0;width:55%;height:100%;
-  background:linear-gradient(135deg,rgba(220,38,38,.04),rgba(245,158,11,.03));
+  background:linear-gradient(135deg,rgba(239,68,68,.04),rgba(239,68,68,.03));
   clip-path:polygon(15% 0,100% 0,100% 100%,0 100%);
-  border-left:1px solid rgba(220,38,38,.1);z-index:0;
+  border-left:1px solid rgba(239,68,68,.1);z-index:0;
 }
 .dphep-hero-left{position:relative;z-index:1}
 .dphep-badge{
   display:inline-flex;align-items:center;gap:8px;
-  background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);
+  background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);
   border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;
   color:#F87171;text-transform:uppercase;letter-spacing:.8px;
   animation:dphepFadeUp .5s ease both;
@@ -355,7 +355,7 @@ const CSS = `
 }
 .dphep-h1 em{
   font-style:normal;
-  background:linear-gradient(90deg,#DC2626,#F59E0B,#F87171);
+  background:linear-gradient(90deg,#EF4444,#EF4444,#F87171);
   background-size:200% auto;
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
   animation:dphepShimmer 3s linear infinite;
@@ -367,14 +367,14 @@ const CSS = `
 .dphep-login-hero{
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   padding:16px 52px;font-size:17px;border-radius:12px;font-weight:700;
-  background:linear-gradient(135deg,#DC2626,#EF4444);
+  background:linear-gradient(135deg,#EF4444,#EF4444);
   color:#fff;text-decoration:none;cursor:pointer;letter-spacing:.3px;
-  box-shadow:0 8px 32px rgba(220,38,38,.35);
+  box-shadow:0 8px 32px rgba(239,68,68,.35);
   transition:transform .2s,box-shadow .2s;
   animation:dphepFadeUp .55s ease .3s both,dphepPulseRed 3s ease infinite;
   margin-bottom:36px;
 }
-.dphep-login-hero:hover{transform:translateY(-3px);box-shadow:0 16px 48px rgba(220,38,38,.5)}
+.dphep-login-hero:hover{transform:translateY(-3px);box-shadow:0 16px 48px rgba(239,68,68,.5)}
 
 /* hero stats */
 .dphep-stats-row{display:flex;gap:10px;flex-wrap:wrap;animation:dphepFadeUp .55s ease .4s both}
@@ -383,7 +383,7 @@ const CSS = `
   border-radius:10px;background:#111827;border:1px solid #1F2B42;
 }
 .dphep-stat-num{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;color:#F1F5FF}
-.dphep-stat-num span{color:#F59E0B}
+.dphep-stat-num span{color:#EF4444}
 .dphep-stat-lbl{font-size:10px;color:#6B7A99;line-height:1.3;max-width:72px;margin-top:1px}
 
 /* hero card */
@@ -397,18 +397,18 @@ const CSS = `
 }
 .dphep-main-card{
   background:#141C2E;border:1px solid #243050;border-radius:20px;padding:28px;
-  box-shadow:0 24px 80px rgba(0,0,0,.5),0 0 0 1px rgba(220,38,38,.06);
+  box-shadow:0 24px 80px rgba(0,0,0,.5),0 0 0 1px rgba(239,68,68,.06);
 }
 .dphep-card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
 .dphep-live-badge{
   padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;
   background:rgba(16,185,129,.12);color:#10B981;border:1px solid rgba(16,185,129,.2);
 }
-.dphep-rx-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:rgba(220,38,38,.05);border:1px solid rgba(220,38,38,.08);margin-bottom:7px}
+.dphep-rx-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.08);margin-bottom:7px}
 .dphep-rx-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .dphep-rx-name{font-size:13px;font-weight:600;color:#F1F5FF}
 .dphep-rx-dose{font-size:11px;color:#6B7A99}
-.dphep-avatar{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#DC2626,#F59E0B);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.dphep-avatar{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#EF4444,#EF4444);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
 
 /* MARQUEE */
 .dphep-marquee-wrap{
@@ -423,7 +423,7 @@ const CSS = `
 }
 .dphep-marquee-icon{
   width:20px;height:20px;border-radius:4px;
-  background:rgba(220,38,38,.12);color:#F87171;
+  background:rgba(239,68,68,.12);color:#F87171;
   display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;font-style:normal;
 }
 
@@ -434,17 +434,17 @@ const CSS = `
 .dphep-section-hd{text-align:center;max-width:640px;margin:0 auto 56px}
 .dphep-eyebrow{
   display:inline-flex;align-items:center;gap:10px;
-  font-size:12px;font-weight:700;color:#DC2626;
+  font-size:12px;font-weight:700;color:#EF4444;
   text-transform:uppercase;letter-spacing:1.2px;margin-bottom:16px;
 }
-.dphep-eyebrow::before,.dphep-eyebrow::after{content:'';display:block;width:24px;height:1.5px;background:#DC2626;opacity:.5}
+.dphep-eyebrow::before,.dphep-eyebrow::after{content:'';display:block;width:24px;height:1.5px;background:#EF4444;opacity:.5}
 .dphep-h2{
   font-family:'Space Grotesk',sans-serif;font-weight:700;
   font-size:clamp(30px,4.5vw,50px);line-height:1.12;
   color:#F1F5FF;margin-bottom:16px;
 }
 .dphep-h2 span{
-  background:linear-gradient(90deg,#DC2626,#F59E0B);
+  background:linear-gradient(90deg,#EF4444,#EF4444);
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
 }
 .dphep-section-sub{font-size:16px;color:#6B7A99;line-height:1.75}
@@ -457,15 +457,15 @@ const CSS = `
 }
 .dphep-bento-card::before{
   content:'';position:absolute;top:0;left:24px;right:24px;height:2px;
-  border-radius:0 0 2px 2px;background:#DC2626;opacity:0;transition:opacity .3s;
+  border-radius:0 0 2px 2px;background:#EF4444;opacity:0;transition:opacity .3s;
 }
-.dphep-bento-card:hover{border-color:rgba(220,38,38,.35);transform:translateY(-3px)}
+.dphep-bento-card:hover{border-color:rgba(239,68,68,.35);transform:translateY(-3px)}
 .dphep-bento-card:hover::before{opacity:1}
 .dphep-bento-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px}
 .dphep-bento-badge{
   display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
   padding:2px 10px;border-radius:4px;margin-bottom:10px;
-  background:rgba(220,38,38,.1);color:#F87171;border:1px solid rgba(220,38,38,.15);
+  background:rgba(239,68,68,.1);color:#F87171;border:1px solid rgba(239,68,68,.15);
 }
 .dphep-bento-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;color:#F1F5FF;margin-bottom:8px}
 .dphep-bento-desc{font-size:13.5px;color:#6B7A99;line-height:1.65}
@@ -491,7 +491,7 @@ const CSS = `
   font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;
   color:#6B7A99;margin-bottom:14px;transition:all .3s;
 }
-.dphep-tl-item.active .dphep-tl-node{background:#DC2626;color:#fff;border-color:#DC2626;box-shadow:0 0 24px rgba(220,38,38,.4)}
+.dphep-tl-item.active .dphep-tl-node{background:#EF4444;color:#fff;border-color:#EF4444;box-shadow:0 0 24px rgba(239,68,68,.4)}
 .dphep-tl-body h4{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;color:#F1F5FF;margin-bottom:4px;transition:color .2s}
 .dphep-tl-item.active .dphep-tl-body h4{color:#F87171}
 .dphep-tl-body p{font-size:11.5px;color:#6B7A99;line-height:1.5;display:none}
@@ -510,15 +510,14 @@ const CSS = `
 .dphep-field-row{display:flex;gap:8px;align-items:center;margin-bottom:9px}
 .dphep-pill{
   padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap;
-  background:rgba(220,38,38,.1);color:#F87171;border:1px solid rgba(220,38,38,.2);
+  background:rgba(239,68,68,.1);color:#F87171;border:1px solid rgba(239,68,68,.2);
 }
-.dphep-pill.amber{background:rgba(245,158,11,.1);color:#FBBF24;border-color:rgba(245,158,11,.2)}
 .dphep-pill.emerald{background:rgba(16,185,129,.1);color:#10B981;border-color:rgba(16,185,129,.2)}
 .dphep-input-mock{height:28px;border-radius:6px;border:1px solid #1F2B42;background:#141C2E;flex:1}
-.dphep-bar{height:6px;border-radius:3px;background:linear-gradient(90deg,#DC2626,#F59E0B)}
+.dphep-bar{height:6px;border-radius:3px;background:linear-gradient(90deg,#EF4444,#EF4444)}
 .dphep-btn-sm{
   padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;
-  background:linear-gradient(135deg,#DC2626,#EF4444);color:#fff;
+  background:linear-gradient(135deg,#EF4444,#EF4444);color:#fff;
   text-decoration:none;cursor:pointer;display:inline-block;
 }
 
@@ -537,7 +536,7 @@ const CSS = `
 @keyframes dphepMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes dphepShimmer{0%{background-position:200% center}100%{background-position:-200% center}}
 @keyframes dphepBlink{0%,100%{opacity:1}50%{opacity:0}}
-@keyframes dphepPulseRed{0%,100%{box-shadow:0 8px 32px rgba(220,38,38,.35)}50%{box-shadow:0 8px 48px rgba(220,38,38,.55),0 0 0 8px rgba(220,38,38,.06)}}
+@keyframes dphepPulseRed{0%,100%{box-shadow:0 8px 32px rgba(239,68,68,.35)}50%{box-shadow:0 8px 48px rgba(239,68,68,.55),0 0 0 8px rgba(239,68,68,.06)}}
 
 /* RESPONSIVE */
 @media(max-width:1024px){

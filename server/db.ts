@@ -46,6 +46,7 @@ db.exec(`
     diagnosis       TEXT NOT NULL,
     medicines       TEXT NOT NULL,
     instructions    TEXT NOT NULL DEFAULT '',
+    remarks         TEXT NOT NULL DEFAULT '',
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (doctor_id)  REFERENCES users(id),
     FOREIGN KEY (patient_id) REFERENCES users(id)
@@ -66,6 +67,16 @@ db.exec(`
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
   );
 `);
+
+// Migration for existing databases
+try {
+  db.prepare('ALTER TABLE prescriptions ADD COLUMN remarks TEXT NOT NULL DEFAULT ""').run();
+} catch (e: any) {
+  // Ignore error if column already exists
+  if (!e.message.includes('duplicate column name')) {
+    console.error('Migration error:', e.message);
+  }
+}
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -92,6 +103,7 @@ export interface DBPrescription {
   diagnosis: string;
   medicines: { name: string; dosage: string; frequency: string; duration: string }[];
   instructions: string;
+  remarks: string;
   createdAt: string;
 }
 
@@ -127,6 +139,7 @@ function rowToRx(row: any): DBPrescription {
     diagnosis: row.diagnosis,
     medicines: JSON.parse(row.medicines),
     instructions: row.instructions,
+    remarks: row.remarks || '',
     createdAt: row.created_at,
   };
 }
@@ -260,15 +273,16 @@ export interface CreatePrescriptionData {
   diagnosis: string;
   medicines: { name: string; dosage: string; frequency: string; duration: string }[];
   instructions: string;
+  remarks: string;
 }
 
 export function createPrescription(data: CreatePrescriptionData): DBPrescription {
   const id = generateId('rx');
   db.prepare(`
     INSERT INTO prescriptions
-      (id, doctor_id, doctor_name, hospital_name, patient_id, patient_name, patient_aadhaar, diagnosis, medicines, instructions)
+      (id, doctor_id, doctor_name, hospital_name, patient_id, patient_name, patient_aadhaar, diagnosis, medicines, instructions, remarks)
     VALUES
-      (@id, @doctorId, @doctorName, @hospitalName, @patientId, @patientName, @patientAadhaar, @diagnosis, @medicines, @instructions)
+      (@id, @doctorId, @doctorName, @hospitalName, @patientId, @patientName, @patientAadhaar, @diagnosis, @medicines, @instructions, @remarks)
   `).run({
     id,
     doctorId:       data.doctorId,
@@ -280,6 +294,7 @@ export function createPrescription(data: CreatePrescriptionData): DBPrescription
     diagnosis:      data.diagnosis,
     medicines:      JSON.stringify(data.medicines),
     instructions:   data.instructions,
+    remarks:        data.remarks,
   });
   return rowToRx(db.prepare('SELECT * FROM prescriptions WHERE id = ?').get(id) as any);
 }

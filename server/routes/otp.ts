@@ -76,18 +76,19 @@ router.post('/generate', otpRateLimit, async (req: Request, res: Response) => {
   if (!transporter) {
     // Dev mode — log OTP to server console so testing is possible without SMTP
     console.log(`\n🔑 [DEV] OTP for ${patientEmail}: ${otp}  (expires in 10 min)\n`);
-    res.json({
+    res.status(200).json({
       ok: true,
-      sent: true,
+      sent: false,
       devMode: true,
-      devOtp: otp, // Only exposed when SMTP not configured
+      devOtp: otp,
       expiresAt,
-      message: 'SMTP not configured — OTP logged to server console.',
+      message: 'SMTP not configured in .env. Using console log dev mode.',
     });
     return;
   }
 
   try {
+    await transporter.verify(); // Test connection before sending
     await transporter.sendMail({
       from: `"DPHePP" <${process.env.SMTP_USER}>`,
       to: patientEmail,
@@ -110,20 +111,17 @@ router.post('/generate', otpRateLimit, async (req: Request, res: Response) => {
                 Valid for <strong style="color:#F59E0B">10 minutes</strong>. Single use only.
               </div>
             </div>
-            <p style="color:#637796;font-size:12px;margin:24px 0 0 0">
-              If you did not request this, ignore this email.
-              Your records remain secure.
-            </p>
           </div>
         </div>`,
     });
 
     res.json({ ok: true, sent: true, expiresAt });
   } catch (err: any) {
-    console.error('SMTP error:', err.message);
+    console.error('SMTP error:', err);
     res.status(500).json({
       ok: false,
-      error: `Failed to send OTP email: ${err.message}. Check SMTP_USER and SMTP_PASS in .env.`,
+      sent: false,
+      error: `Email failed: ${err.message}. Check your .env credentials.`,
     });
   }
 });

@@ -10,6 +10,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { StepRail, StepState } from '@/components/otp/StepRail';
 import { OTPCells, OTPCellState } from '@/components/otp/OTPCells';
 import { TimerBar } from '@/components/otp/TimerBar';
+import { PatientHealthSummary } from '@/components/PatientHealthSummary';
+import PrescriptionCard from '@/components/PrescriptionCard';
+import { UserAvatar } from '@/components/UserAvatar';
 import {
   checkPatientEmail,
   generateOTP,
@@ -29,10 +32,9 @@ const C = {
   card:    '#111E33',
   card2:   '#162240',
   border:  '#1A2B45',
-  cyan:    '#06C8E0',
-  teal:    '#14C9B0',
+  red:     '#EF4444',
+  crimson: '#E11D48',
   green:   '#22C55E',
-  red:     '#F43F5E',
   amber:   '#F59E0B',
   text:    '#E8F0FE',
   muted:   '#637796',
@@ -61,7 +63,7 @@ const inputStyle: CSSProperties = {
 };
 
 const primaryBtn: CSSProperties = {
-  background: `linear-gradient(135deg, ${C.cyan}, #0EA5E9)`,
+  background: `linear-gradient(135deg, ${C.red}, ${C.crimson})`,
   color: '#fff',
   border: 'none',
   borderRadius: 10,
@@ -148,13 +150,13 @@ function Avatar({ name, size = 56 }: { name: string; size?: number }) {
     <div style={{
       width: size, height: size,
       borderRadius: '50%',
-      background: `linear-gradient(135deg, ${C.cyan}, ${C.teal})`,
+      background: `linear-gradient(135deg, ${C.red}, ${C.crimson})`,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontFamily: 'Syne, sans-serif', fontWeight: 800,
       fontSize: size * 0.33,
       color: '#07101F',
       flexShrink: 0,
-      boxShadow: `0 0 0 0 rgba(6,200,224,0.35)`,
+      boxShadow: `0 0 0 0 rgba(239,68,68,0.35)`,
       animation: 'pulseRing 1.5s ease-out infinite',
     }}>
       {initials}
@@ -241,7 +243,7 @@ function Step1Email({
           value={email}
           onChange={e => handleChange(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-          onFocus={e => { (e.target as HTMLInputElement).style.boxShadow = `0 0 0 3px rgba(6,200,224,0.12)`; }}
+          onFocus={e => { (e.target as HTMLInputElement).style.boxShadow = `0 0 0 3px rgba(239,68,68,0.12)`; }}
           onBlur={e => { (e.target as HTMLInputElement).style.boxShadow = ''; }}
           disabled={loading}
         />
@@ -300,26 +302,20 @@ function Step2SendOTP({
       const result = await generateOTP(email, doctorId);
 
       // Show SMTP log panel progressively
-      setSmtpLog([
-        `host:   smtp.gmail.com`,
-        `port:   587 (STARTTLS)`,
-        `to:     ${email}`,
-      ]);
-      setTimeout(() => {
-        setSmtpLog(prev =>
-          prev ? [...prev, `status: 250 OK — Message queued`] : prev
-        );
-      }, 1200);
-
-      if (result.devMode && result.devOtp) {
+      if (result.sent) {
+        setSmtpLog([
+          `host:   smtp.gmail.com`,
+          `port:   587 (STARTTLS)`,
+          `to:     ${email}`,
+        ]);
         setTimeout(() => {
           setSmtpLog(prev =>
-            prev ? [...prev, ``, `⚠ DEV MODE — OTP: ${result.devOtp}`, `   (Configure .env to send real email)`] : prev
+            prev ? [...prev, `status: 250 OK — Message sent!`] : prev
           );
-        }, 1400);
+        }, 800);
       }
 
-      setTimeout(() => onSuccess(result), 2000);
+      setTimeout(() => onSuccess(result), result.sent ? 1800 : 3000);
     } catch (err: any) {
       setError(err.message ?? 'Failed to send OTP.');
       setLoading(false);
@@ -335,7 +331,7 @@ function Step2SendOTP({
           <div style={{ fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: 16, color: C.text }}>
             Email verified
           </div>
-          <div style={{ fontSize: 13, color: C.teal, fontFamily: 'Outfit, sans-serif', marginTop: 2 }}>
+          <div style={{ fontSize: 13, color: C.red, fontFamily: 'Outfit, sans-serif', marginTop: 2 }}>
             {email}
           </div>
         </div>
@@ -374,7 +370,7 @@ function Step2SendOTP({
           padding: '12px 14px',
           fontFamily: 'monospace',
           fontSize: 12,
-          color: C.teal,
+          color: C.red,
           marginBottom: 20,
           whiteSpace: 'pre',
         }}>
@@ -486,7 +482,7 @@ function Step3VerifyOTP({
     <div style={card}>
       <h2 style={headingStyle}>Enter the OTP</h2>
       <p style={subStyle}>
-        A 6-digit OTP was sent to <span style={{ color: C.cyan }}>{email}</span>.
+        A 6-digit OTP was sent to <span style={{ color: C.red }}>{email}</span>.
         Ask the patient to share it with you.
       </p>
 
@@ -552,7 +548,7 @@ function Step3VerifyOTP({
         <button
           style={{
             background: 'none', border: 'none',
-            color: resendCountdown > 0 ? C.muted : C.cyan,
+            color: resendCountdown > 0 ? C.muted : C.red,
             fontFamily: 'Outfit, sans-serif',
             fontSize: 13, fontWeight: 600,
             cursor: resendCountdown > 0 ? 'not-allowed' : 'pointer',
@@ -648,9 +644,9 @@ function Step4PatientData({
           to   { opacity: 1; transform: translateY(0); }
         }
         @keyframes pulseRing {
-          0%   { box-shadow: 0 0 0 0 rgba(6,200,224,0.35); }
-          70%  { box-shadow: 0 0 0 10px rgba(6,200,224,0); }
-          100% { box-shadow: 0 0 0 0 rgba(6,200,224,0); }
+          0%   { box-shadow: 0 0 0 0 rgba(239,68,68,0.35); }
+          70%  { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+          100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
         }
         @keyframes pulseDot {
           0%,100% { opacity: 1; }
@@ -682,186 +678,82 @@ function Step4PatientData({
         </div>
       </div>
 
-      {/* Patient card */}
+      {/* Session Controls Header */}
       <div style={{
-        border: `1.5px solid rgba(20,201,176,0.3)`,
-        background: `linear-gradient(135deg, rgba(20,201,176,0.06), rgba(6,200,224,0.04))`,
-        borderRadius: 16,
-        overflow: 'hidden',
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        background: `rgba(239,68,68,0.1)`, border: `1px solid rgba(239,68,68,0.2)`,
+        borderRadius: 12, padding: '12px 16px', marginBottom: 24
       }}>
-
-        {/* Card header */}
-        <div style={{
-          background: `linear-gradient(135deg, rgba(6,200,224,0.1), rgba(20,201,176,0.06))`,
-          padding: '20px 22px',
-          borderBottom: `1px solid rgba(20,201,176,0.15)`,
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: 16,
-          flexWrap: 'wrap',
-        }}>
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <Avatar name={patient.name} />
-            <div>
-              <div style={{ fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: 20, color: C.text }}>
-                {patient.name}
-              </div>
-              <div style={{ fontSize: 13, color: C.muted, fontFamily: 'Outfit, sans-serif', marginTop: 2 }}>
-                {patient.email}
-              </div>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{
+            background: `rgba(239,68,68,0.15)`,
+            borderRadius: 20, padding: '4px 10px',
+            fontSize: 11, fontWeight: 600, color: C.red,
+          }}>
+            Session Active
           </div>
+          <TimerSessionCounter expiresIn={expiresIn} startedAt={sessionStartedAt}
+            onExpire={() => setSessionExpired(true)} />
+        </div>
+        <button
+          style={{
+            background: `rgba(244,63,94,0.15)`, border: `1px solid rgba(244,63,94,0.3)`,
+            color: C.red, borderRadius: 8, padding: '6px 14px',
+            fontSize: 12, fontWeight: 600, cursor: 'pointer',
+          }}
+          onClick={handleEndSession}
+        >
+          End Session
+        </button>
+      </div>
 
-          {/* Session status */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-            <div style={{
-              background: `rgba(20,201,176,0.12)`,
-              border: `1px solid rgba(20,201,176,0.25)`,
-              borderRadius: 20,
-              padding: '4px 12px',
-              fontSize: 12, fontWeight: 600,
-              color: C.teal, fontFamily: 'Outfit, sans-serif',
-            }}>
-              Session active
-            </div>
-            <TimerSessionCounter expiresIn={expiresIn} startedAt={sessionStartedAt}
-              onExpire={() => setSessionExpired(true)} />
+      {sessionExpired && (
+        <div style={{
+          background: 'rgba(244,63,94,0.1)', border: `1px solid rgba(244,63,94,0.2)`,
+          padding: '10px 22px', borderRadius: 8,
+          color: C.red, fontSize: 13, textAlign: 'center', marginBottom: 24
+        }}>
+          Session expired. Patient data is no longer accessible.
+        </div>
+      )}
+
+      {/* Patient Health Detail View */}
+      <div className="space-y-6">
+        <div className="clinical-card-static flex items-center gap-4">
+          <UserAvatar name={patient.name} role="patient" size="lg" />
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">{patient.name}</h2>
+            <p className="text-sm text-muted-foreground tabular-nums">
+              Aadhaar: {patient.aadhaarNumber || '—'}
+            </p>
           </div>
         </div>
 
-        {sessionExpired && (
-          <div style={{
-            background: 'rgba(244,63,94,0.1)',
-            border: `1px solid rgba(244,63,94,0.2)`,
-            padding: '10px 22px',
-            color: C.red, fontSize: 13, fontFamily: 'Outfit, sans-serif',
-            textAlign: 'center',
-          }}>
-            Session expired. Patient data is no longer accessible.
-          </div>
-        )}
+        <PatientHealthSummary
+          patientId={patient.id}
+          patientName={patient.name}
+        />
 
-        {/* Card body */}
-        <div style={{ padding: '20px 22px' }}>
-          {/* Info grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 14,
-            marginBottom: 20,
-          }}>
-            {[
-              { label: 'PHONE', value: patient.phone || '—' },
-              { label: 'AADHAAR', value: patient.aadhaarNumber ? formatAadhaar(patient.aadhaarNumber) : '—' },
-            ].map(item => (
-              <div key={item.label} style={{
-                background: C.card2,
-                border: `1px solid ${C.border}`,
-                borderRadius: 10,
-                padding: '12px 14px',
-              }}>
-                <div style={{ fontSize: 10, color: C.muted, fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
-                  {item.label}
-                </div>
-                <div style={{ fontSize: 14, color: C.text, fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-                  {item.value}
-                </div>
-              </div>
+        <div>
+          <h3 className="text-sm font-semibold text-foreground mb-3">Prescription History</h3>
+          <div className="space-y-3">
+            {prescriptions.map((rx) => (
+              <PrescriptionCard 
+                key={rx.id} 
+                prescription={{
+                  ...rx,
+                  patientName: patient.name,
+                  doctorId: '',
+                  patientId: patient.id,
+                  patientAadhaar: patient.aadhaarNumber || '',
+                } as any} 
+                basePath="/doctor" 
+              />
             ))}
-          </div>
-
-          {/* Prescriptions */}
-          <div style={{ marginBottom: 4 }}>
-            <div style={{
-              fontSize: 11, color: C.muted, fontFamily: 'Outfit, sans-serif',
-              textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12,
-              fontWeight: 600,
-            }}>
-              Recent Prescriptions ({prescriptions.length})
-            </div>
-            {prescriptions.length === 0 ? (
-              <p style={{ color: C.muted, fontFamily: 'Outfit, sans-serif', fontSize: 13 }}>
-                No prescriptions on record.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {prescriptions.map(rx => (
-                  <div key={rx.id} style={{
-                    background: C.card2,
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 10,
-                    padding: '12px 14px',
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                      <span style={{
-                        fontFamily: 'Outfit, sans-serif', fontWeight: 600,
-                        fontSize: 13, color: C.text,
-                      }}>
-                        {rx.diagnosis}
-                      </span>
-                      <span style={{
-                        background: `rgba(6,200,224,0.1)`,
-                        border: `1px solid rgba(6,200,224,0.2)`,
-                        borderRadius: 6,
-                        padding: '2px 8px',
-                        fontSize: 10, fontFamily: 'Outfit, sans-serif',
-                        color: C.cyan, flexShrink: 0, marginLeft: 8,
-                      }}>
-                        Rx {rx.id.split('-').pop()?.toUpperCase()}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 12, color: C.muted, fontFamily: 'Outfit, sans-serif', marginBottom: 4 }}>
-                      {rx.medicines.map(m => `${m.name} ${m.dosage}`).join(' · ')}
-                    </div>
-                    <div style={{ fontSize: 11, color: C.muted, fontFamily: 'Outfit, sans-serif' }}>
-                      {new Date(rx.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric', month: 'short', year: 'numeric',
-                      })}
-                      {' · '}{rx.doctorName}
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {prescriptions.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-8">No prescription history found.</p>
             )}
           </div>
-        </div>
-
-        {/* Card footer */}
-        <div style={{
-          padding: '14px 22px',
-          borderTop: `1px solid rgba(20,201,176,0.15)`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{
-              width: 8, height: 8, borderRadius: '50%',
-              background: C.teal,
-              animation: 'pulseDot 1.4s ease-in-out infinite',
-            }} />
-            <span style={{ fontSize: 12, color: C.teal, fontFamily: 'Outfit, sans-serif', fontWeight: 500 }}>
-              OTP-verified access
-            </span>
-          </div>
-
-          <button
-            style={{
-              background: `rgba(244,63,94,0.1)`,
-              border: `1px solid rgba(244,63,94,0.25)`,
-              color: C.red,
-              borderRadius: 8,
-              padding: '7px 16px',
-              fontSize: 13, fontWeight: 600,
-              fontFamily: 'Outfit, sans-serif',
-              cursor: 'pointer',
-              transition: 'background 0.2s',
-            }}
-            onClick={handleEndSession}
-          >
-            End session
-          </button>
         </div>
       </div>
     </div>

@@ -124,14 +124,14 @@ export function MedicineReminders({ patientId }: { patientId: string }) {
       </div>
 
       {!permGranted && (
-        <div className="flex items-center justify-between p-3 rounded-md bg-amber-500/10 border border-amber-500/20">
-          <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
+        <div className="flex items-center justify-between p-3 rounded-md bg-red-500/10 border border-red-500/20">
+          <div className="flex items-center gap-2 text-xs text-red-700 dark:text-red-400">
             <Bell className="w-3.5 h-3.5 shrink-0" />
             Enable browser notifications for alarms to work
           </div>
           <button
             onClick={requestPermission}
-            className="text-xs font-medium text-amber-700 dark:text-amber-400 underline whitespace-nowrap"
+            className="text-xs font-medium text-red-700 dark:text-red-400 underline whitespace-nowrap"
           >
             Allow
           </button>

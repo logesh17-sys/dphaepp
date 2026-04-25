@@ -67,31 +67,100 @@ const DoctorPatients = () => {
                 <ArrowLeft className="w-4 h-4" /> Back to all patients
               </Button>
 
-              <div className="clinical-card-static flex items-center gap-4">
-                <UserAvatar name={selectedPatient.patient.name} role="patient" size="lg" />
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground">{selectedPatient.patient.name}</h2>
-                  <p className="text-sm text-muted-foreground tabular-nums">
-                    Aadhaar: {selectedPatient.patient.aadhaarNumber || '—'}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {selectedPatient.prescriptionCount} prescriptions · Last visit {format(new Date(selectedPatient.lastVisit), 'dd MMM yyyy')}
-                  </p>
+              {/* Clean gradient card */}
+              <div style={{
+                border: '1.5px solid rgba(239,68,68,0.3)',
+                background: 'linear-gradient(135deg, rgba(239,68,68,0.06), rgba(225,29,72,0.04))',
+                borderRadius: 16,
+                overflow: 'hidden',
+                fontFamily: 'Outfit, sans-serif',
+              }}>
+                {/* Card header */}
+                <div style={{
+                  background: 'linear-gradient(135deg, rgba(239,68,68,0.1), rgba(225,29,72,0.06))',
+                  padding: '20px 22px',
+                  borderBottom: '1px solid rgba(239,68,68,0.15)',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: 16,
+                  flexWrap: 'wrap',
+                }}>
+                  <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                    <div style={{
+                      width: 56, height: 56,
+                      borderRadius: '50%',
+                      background: 'linear-gradient(135deg, #EF4444, #E11D48)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontFamily: 'Syne, sans-serif', fontWeight: 800,
+                      fontSize: 56 * 0.33,
+                      color: '#07101F',
+                      flexShrink: 0,
+                    }}>
+                      {selectedPatient.patient.name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()}
+                    </div>
+                    <div>
+                      <div style={{ fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: 20, color: '#E8F0FE' }}>
+                        {selectedPatient.patient.name}
+                      </div>
+                      <div style={{ fontSize: 13, color: '#637796', marginTop: 2 }}>
+                        {selectedPatient.patient.email || 'No email provided'}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              {/* Health Summary */}
-              <PatientHealthSummary
-                patientId={selectedPatient.patient.id}
-                patientName={selectedPatient.patient.name}
-              />
-
-              <div>
-                <h3 className="text-sm font-semibold text-foreground mb-3">Prescription History</h3>
-                <div className="space-y-3">
-                  {selectedPrescriptions.map((rx) => (
-                    <PrescriptionCard key={rx.id} prescription={rx} basePath="/doctor" />
-                  ))}
+                <div style={{ padding: '20px 22px' }}>
+                  <div style={{ marginBottom: 4 }}>
+                    <div style={{
+                      fontSize: 11, color: '#637796',
+                      textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12,
+                      fontWeight: 600,
+                    }}>
+                      Recent Prescriptions ({selectedPrescriptions.length})
+                    </div>
+                    {selectedPrescriptions.length === 0 ? (
+                      <p style={{ color: '#637796', fontSize: 13 }}>
+                        No prescriptions on record.
+                      </p>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {selectedPrescriptions.map(rx => (
+                          <div key={rx.id} style={{
+                            background: '#162240',
+                            border: '1px solid #1A2B45',
+                            borderRadius: 10,
+                            padding: '12px 14px',
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+                              <span style={{ fontWeight: 600, fontSize: 13, color: '#E8F0FE' }}>
+                                {rx.diagnosis}
+                              </span>
+                              <span style={{
+                                background: 'rgba(6,200,224,0.1)',
+                                border: '1px solid rgba(6,200,224,0.2)',
+                                borderRadius: 6,
+                                padding: '2px 8px',
+                                fontSize: 10,
+                                color: '#06C8E0', flexShrink: 0, marginLeft: 8,
+                              }}>
+                                Rx {rx.id.split('-').pop()?.toUpperCase() || rx.id}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 12, color: '#637796', marginBottom: 4 }}>
+                              {rx.medicines.map(m => `${m.name} ${m.dosage}`).join(' · ')}
+                            </div>
+                            <div style={{ fontSize: 11, color: '#637796' }}>
+                              {new Date(rx.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric', month: 'short', year: 'numeric',
+                              })}
+                              {' · '}{rx.doctorName}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </motion.div>

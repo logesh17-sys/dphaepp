@@ -24,9 +24,9 @@ interface StatsChartProps {
 const COLORS = [
   'hsl(221, 83%, 53%)',
   'hsl(142, 71%, 45%)',
-  'hsl(38, 92%, 50%)',
-  'hsl(280, 65%, 60%)',
   'hsl(0, 84%, 60%)',
+  'hsl(280, 65%, 60%)',
+  'hsl(355, 85%, 55%)',
   'hsl(195, 85%, 45%)',
 ];
 
@@ -37,10 +37,10 @@ const tooltipStyle = {
     borderRadius: '8px',
     fontSize: '12px',
     boxShadow: 'var(--clinical-shadow)',
-    color: '#F59E0B',
+    color: '#EF4444',
   },
-  labelStyle: { color: '#F59E0B' },
-  itemStyle: { color: '#F59E0B' },
+  labelStyle: { color: '#EF4444' },
+  itemStyle: { color: '#EF4444' },
 };
 
 export function MonthlyChart({ prescriptions }: StatsChartProps) {

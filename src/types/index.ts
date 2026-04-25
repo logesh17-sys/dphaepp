@@ -26,6 +26,7 @@ export interface Prescription {
   instructions: string;
   createdAt: string;
   status?: PrescriptionStatus;
+  remarks?: string;
 }
 
 export interface Medicine {

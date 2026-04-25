@@ -21,8 +21,8 @@
 
     --foreground:  222 47% 11%;      /* #0F172A */
 
-    /* primary = orange */
-    --primary:     25 95% 53%;       /* #F97316 */
+    /* primary = red */
+    --primary:     0 84% 60%;        /* #EF4444 */
     --primary-foreground: 0 0% 100%;
 
     /* secondary */
@@ -33,9 +33,9 @@
     --muted:       220 14% 93%;      /* #EBEDF3 */
     --muted-foreground: 215 16% 47%; /* #64748B */
 
-    /* accent = amber */
-    --accent:      38 92% 50%;       /* #F59E0B */
-    --accent-foreground: 0 0% 5%;
+    /* accent = crimson */
+    --accent:      355 85% 55%;      /* #E11D48 */
+    --accent-foreground: 0 0% 100%;
 
     /* destructive */
     --destructive: 0 84% 60%;        /* #EF4444 */
@@ -44,14 +44,14 @@
     /* borders / inputs */
     --border:      220 13% 87%;      /* #D9DCE4 */
     --input:       220 13% 87%;
-    --ring:        25 95% 53%;       /* orange ring */
+    --ring:        0 84% 60%;        /* red ring */
 
     --radius: 0.625rem;
 
     /* light shadows */
     --clinical-shadow:       0 0 0 1px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04), 0 8px 20px rgba(0,0,0,.03);
     --clinical-shadow-sm:    0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.06);
-    --clinical-shadow-hover: 0 0 0 1px rgba(249,115,22,.15), 0 4px 12px rgba(0,0,0,.06), 0 16px 32px rgba(0,0,0,.04);
+    --clinical-shadow-hover: 0 0 0 1px rgba(239,68,68,.15), 0 4px 12px rgba(0,0,0,.06), 0 16px 32px rgba(0,0,0,.04);
 
     /* sidebar */
     --sidebar-background:        0 0% 100%;
@@ -61,7 +61,7 @@
     --sidebar-accent:            220 14% 92%;
     --sidebar-accent-foreground: 222 47% 11%;
     --sidebar-border:            220 13% 87%;
-    --sidebar-ring:              25 95% 53%;
+    --sidebar-ring:              0 84% 60%;
 
     /* chart colours */
     --chart-1: 0 72% 51%;
@@ -83,7 +83,7 @@
 
     --foreground:  228 100% 97%;     /* #F1F5FF */
 
-    --primary:     25 95% 53%;       /* #F97316 */
+    --primary:     0 84% 60%;        /* #EF4444 */
     --primary-foreground: 0 0% 100%;
 
     --secondary:   220 33% 15%;
@@ -92,19 +92,19 @@
     --muted:       220 33% 12%;
     --muted-foreground: 220 19% 51%;
 
-    --accent:      38 92% 50%;
-    --accent-foreground: 0 0% 5%;
+    --accent:      355 85% 55%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
     --border:      221 30% 18%;
     --input:       221 30% 18%;
-    --ring:        25 95% 53%;
+    --ring:        0 84% 60%;
 
     --clinical-shadow:       0 0 0 1px rgba(255,255,255,.04), 0 2px 8px rgba(0,0,0,.4), 0 10px 24px rgba(0,0,0,.25);
     --clinical-shadow-sm:    0 0 0 1px rgba(255,255,255,.04), 0 1px 3px rgba(0,0,0,.4);
-    --clinical-shadow-hover: 0 0 0 1px rgba(249,115,22,.2),   0 4px 16px rgba(0,0,0,.5), 0 0 32px rgba(249,115,22,.08);
+    --clinical-shadow-hover: 0 0 0 1px rgba(239,68,68,.2),   0 4px 16px rgba(0,0,0,.5), 0 0 32px rgba(239,68,68,.08);
 
     --sidebar-background:        228 47% 5%;
     --sidebar-foreground:        228 100% 97%;
@@ -113,7 +113,7 @@
     --sidebar-accent:            220 33% 12%;
     --sidebar-accent-foreground: 228 100% 97%;
     --sidebar-border:            221 30% 18%;
-    --sidebar-ring:              25 95% 53%;
+    --sidebar-ring:              0 84% 60%;
 
     --chart-1: 0 72% 51%;
     --chart-2: 38 92% 50%;
@@ -194,8 +194,8 @@
   /* ── Gradient mesh (hero / decorative backgrounds) ─── */
   .hero-gradient {
     background:
-      radial-gradient(ellipse 80% 50% at 50% -20%, hsl(25 95% 53% / 0.12), transparent),
-      radial-gradient(ellipse 60% 40% at 80% 50%,  hsl(38 92% 50% / 0.07), transparent),
+      radial-gradient(ellipse 80% 50% at 50% -20%, hsl(0 84% 60% / 0.12), transparent),
+      radial-gradient(ellipse 60% 40% at 80% 50%,  hsl(355 85% 55% / 0.07), transparent),
       radial-gradient(ellipse 50% 60% at 20% 80%,  hsl(0 72% 51% / 0.03), transparent);
   }
 
@@ -205,20 +205,20 @@
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 2px;
-    background: linear-gradient(90deg, transparent, #F97316, #F59E0B, transparent);
+    background: linear-gradient(90deg, transparent, #EF4444, #E11D48, transparent);
     pointer-events: none;
   }
 
-  /* ── Orange gradient button ─────────────────────────────── */
-  .btn-orange {
-    background: linear-gradient(135deg, #F59E0B, #F97316);
+  /* ── Red gradient button ─────────────────────────────── */
+  .btn-red {
+    background: linear-gradient(135deg, #E11D48, #EF4444);
     color: #fff;
-    box-shadow: 0 4px 20px rgba(249,115,22,.35);
+    box-shadow: 0 4px 20px rgba(239,68,68,.35);
     transition: transform .2s, box-shadow .2s;
   }
-  .btn-orange:hover {
+  .btn-red:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 32px rgba(249,115,22,.5);
+    box-shadow: 0 8px 32px rgba(239,68,68,.5);
   }
 
   /* ── Glow focus ──────────────────────────────────────── */
@@ -260,10 +260,10 @@
    Utility classes
    ═══════════════════════════════════════════════════════════ */
 @layer utilities {
-  /* Text gradient — orange → amber */
+  /* Text gradient — red → crimson */
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(90deg, #F59E0B, #F97316, #fb923c);
+    background-image: linear-gradient(90deg, #E11D48, #EF4444, #f87171);
     background-size: 200% auto;
   }
 
@@ -296,12 +296,12 @@
 }
 .animate-float { animation: float 4s ease-in-out infinite; }
 
-/* orange pulse glow (CTA button) */
-@keyframes pulseOrange {
-  0%, 100% { box-shadow: 0 4px 20px rgba(249,115,22,.35); }
-  50%       { box-shadow: 0 4px 40px rgba(249,115,22,.55), 0 0 0 6px rgba(249,115,22,.07); }
+/* red pulse glow (CTA button) */
+@keyframes pulseRed {
+  0%, 100% { box-shadow: 0 4px 20px rgba(239,68,68,.35); }
+  50%       { box-shadow: 0 4px 40px rgba(239,68,68,.55), 0 0 0 6px rgba(239,68,68,.07); }
 }
-.animate-pulse-orange { animation: pulseOrange 3s ease-in-out infinite; }
+.animate-pulse-red { animation: pulseRed 3s ease-in-out infinite; }
 
 /* shimmer on gradient text */
 @keyframes shimmer {

@@ -61,8 +61,8 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
               style={{
-                background: 'linear-gradient(135deg,#F59E0B,#F97316)',
-                boxShadow: '0 0 14px rgba(249,115,22,.4)',
+                background: 'linear-gradient(135deg,#EF4444,#DC2626)',
+                boxShadow: '0 0 14px rgba(239,68,68,.4)',
               }}
             >
               <svg viewBox="0 0 32 32" width="15" height="15" fill="none">
@@ -71,7 +71,7 @@ const DashboardLayout = ({ children, user }: DashboardLayoutProps) => {
               </svg>
             </div>
             <span className="font-bold text-sm tracking-tight text-foreground" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-              DPHe<span className="text-amber-500">PP</span>
+              DPHe<span className="text-red-500">PP</span>
             </span>
           </Link>
           <ThemeToggle />

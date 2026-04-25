@@ -188,6 +188,7 @@ type Intent =
   | 'completed_meds'
   | 'diagnosis_query'
   | 'general_summary'
+  | 'remarks_query'
   | 'greeting'
   | 'unknown';
 
@@ -299,6 +300,15 @@ const INTENT_PATTERNS: { intent: Intent; patterns: RegExp[] }[] = [
       /disease/i,
       /what.*wrong/i,
       /problem/i,
+    ],
+  },
+  {
+    intent: 'remarks_query',
+    patterns: [
+      /allerg(y|ies|ic)/i,
+      /remark(s)?/i,
+      /note(s)?/i,
+      /special/i,
     ],
   },
   {
@@ -575,8 +585,30 @@ function handleGeneralSummary(summary: PatientHealthSummary): string {
     (activeDiagnoses.length > 0
       ? `\n\n> ⚠️ You have **${activeDiagnoses.length}** active condition(s). Please follow your doctor's advice and complete any prescribed medication courses.`
       : '\n\n> ✅ All previous treatments appear to be completed. Maintain regular check-ups with your doctor.') +
-    `\n\n💬 You can ask me questions like:\n• *"What are the side effects of Amoxicillin?"*\n• *"Are any of my medicines interacting?"*\n• *"When was my last visit?"*`
+    `\n\n💬 You can ask me questions like:\n• *"What are the side effects of Amoxicillin?"*\n• *"Are any of my medicines interacting?"*\n• *"Do I have any allergies listed?"*`
   );
+}
+
+function handleRemarksQuery(summary: PatientHealthSummary): string {
+  const allRemarks: string[] = [];
+  for (const doc of summary.treatingDoctors) {
+    if (doc.remarks && doc.remarks.length > 0) {
+      allRemarks.push(...doc.remarks);
+    }
+  }
+  
+  const uniqueRemarks = Array.from(new Set(allRemarks)).filter(Boolean);
+
+  if (uniqueRemarks.length === 0) {
+    return 'There are no special remarks, notes, or allergies listed in your health records.';
+  }
+
+  const lines = ['**Remarks and Allergies from your Doctors:**\n'];
+  for (const r of uniqueRemarks) {
+    lines.push(`• ${r}`);
+  }
+  lines.push('\n> Note: Always verify your allergies with your healthcare provider before starting new treatments.');
+  return lines.join('\n');
 }
 
 function handleGreeting(patientName?: string): string {
@@ -592,6 +624,7 @@ function handleUnknown(): string {
     '• **Drug interactions** — potential conflicts\n' +
     '• **Diagnoses** — your medical history\n' +
     '• **Doctors** — your treating physicians\n' +
+    '• **Allergies & Remarks** — special notes from your doctors\n' +
     '• **Timeline** — when treatments started/ended\n\n' +
     'For medical decisions, always consult your doctor directly.'
   );
@@ -657,6 +690,8 @@ export async function askFollowUp(
       return handleTimelineQuery(summary);
     case 'diagnosis_query':
       return handleDiagnosisQuery(summary);
+    case 'remarks_query':
+      return handleRemarksQuery(summary);
     case 'general_summary':
       return handleGeneralSummary(summary);
     default:

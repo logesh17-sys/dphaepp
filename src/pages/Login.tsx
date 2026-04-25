@@ -56,7 +56,7 @@ const Login = () => {
           <div className="flex items-center gap-3 mb-10">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center"
-              style={{ background: 'linear-gradient(135deg,#F59E0B,#F97316)', boxShadow: '0 0 24px rgba(249,115,22,.45)' }}
+              style={{ background: 'linear-gradient(135deg,#EF4444,#DC2626)', boxShadow: '0 0 24px rgba(239,68,68,.45)' }}
             >
               <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
                 <rect x="12" y="3" width="8" height="26" rx="2" fill="white"/>
@@ -64,7 +64,7 @@ const Login = () => {
               </svg>
             </div>
             <span className="font-bold text-[22px] text-foreground" style={{ fontFamily: 'Space Grotesk,sans-serif' }}>
-              DPHe<span className="text-amber-500">PP</span>
+              DPHe<span className="text-red-500">PP</span>
             </span>
           </div>
 
@@ -107,7 +107,7 @@ const Login = () => {
           <div className="flex items-center gap-2.5 mb-8 lg:hidden">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center"
-              style={{ background: 'linear-gradient(135deg,#F59E0B,#F97316)', boxShadow: '0 0 14px rgba(249,115,22,.4)' }}
+              style={{ background: 'linear-gradient(135deg,#EF4444,#DC2626)', boxShadow: '0 0 14px rgba(239,68,68,.4)' }}
             >
               <svg viewBox="0 0 32 32" width="16" height="16" fill="none">
                 <rect x="12" y="3" width="8" height="26" rx="2" fill="white"/>
@@ -115,7 +115,7 @@ const Login = () => {
               </svg>
             </div>
             <span className="font-bold text-lg text-foreground" style={{ fontFamily: 'Space Grotesk,sans-serif' }}>
-              DPHe<span className="text-amber-500">PP</span>
+              DPHe<span className="text-red-500">PP</span>
             </span>
           </div>
 
@@ -149,7 +149,7 @@ const Login = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-11 text-sm font-semibold btn-orange animate-pulse-orange"
+              className="w-full h-11 text-sm font-semibold btn-red animate-pulse-red"
             >
               {loading ? 'Signing in…' : '→ Sign in to DPHePP'}
             </Button>
@@ -165,9 +165,9 @@ const Login = () => {
 
           {/* Demo hint */}
           <div className="mt-8 p-4 rounded-xl bg-muted/50 border border-border text-xs space-y-1">
-            <p className="font-semibold text-amber-500 mb-1.5">🔑 Demo Accounts</p>
+            <p className="font-semibold text-red-500 mb-1.5">🔑 Demo Accounts</p>
             <p className="text-muted-foreground"><span className="text-foreground font-semibold">Doctor:</span> priya.sharma@hospital.in / doctor123</p>
-            <p className="text-muted-foreground"><span className="text-foreground font-semibold">Patient:</span> rahul.verma@email.com / patient123</p>
+            <p className="text-muted-foreground"><span className="text-foreground font-semibold">Patient:</span> rahul.verma@gmail.com / patient123</p>
           </div>
         </motion.div>
       </div>

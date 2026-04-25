@@ -20,15 +20,15 @@ function formatTime(s: number): string {
 
 function barColor(remaining: number, total: number): string {
   const ratio = remaining / total;
-  if (ratio > 0.5) return '#06C8E0';  // cyan — plenty of time
-  if (ratio > 0.16) return '#F59E0B'; // amber — 1-3 min left
-  return '#F43F5E';                   // red — under 1 min
+  if (ratio > 0.5) return '#EF4444';  // red — plenty of time
+  if (ratio > 0.16) return '#DC2626'; // deeper red — half time
+  return '#991B1B';                   // crimson — under 1 min
 }
 
 function textColor(remaining: number): string {
-  if (remaining > 180) return '#06C8E0';
-  if (remaining > 60) return '#F59E0B';
-  return '#F43F5E';
+  if (remaining > 180) return '#EF4444';
+  if (remaining > 60) return '#DC2626';
+  return '#991B1B';
 }
 
 export function TimerBar({ totalSeconds, startedAt, onExpire }: TimerBarProps) {
@@ -86,14 +86,14 @@ export function TimerBar({ totalSeconds, startedAt, onExpire }: TimerBarProps) {
         alignItems: 'center',
         fontSize: 12,
       }}>
-        <span style={{ color: '#637796', fontFamily: 'Outfit, sans-serif' }}>
+        <span style={{ color: '#64748B', fontFamily: 'Outfit, sans-serif' }}>
           OTP expires in{' '}
           <span style={{ color: textColor(remaining), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
             {formatTime(remaining)}
           </span>
         </span>
         {remaining === 0 && (
-          <span style={{ color: '#F43F5E', fontFamily: 'Outfit, sans-serif', fontSize: 11, fontWeight: 600 }}>
+          <span style={{ color: '#EF4444', fontFamily: 'Outfit, sans-serif', fontSize: 11, fontWeight: 600 }}>
             EXPIRED
           </span>
         )}

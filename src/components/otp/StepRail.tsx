@@ -17,8 +17,8 @@ interface StepRailProps {
 }
 
 const C = {
-  cyan: '#06C8E0',
-  teal: '#14C9B0',
+  red: '#EF4444',
+  crimson: '#991B1B',
   border: '#1A2B45',
   muted: '#637796',
   text: '#E8F0FE',
@@ -26,7 +26,7 @@ const C = {
 
 function CheckIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.teal} strokeWidth="2.5"
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.red} strokeWidth="2.5"
       strokeLinecap="round" strokeLinejoin="round">
       <polyline points="20 6 9 17 4 12" />
     </svg>
@@ -52,15 +52,15 @@ function StepNode({ number, state }: { number: number; state: StepState }) {
       background: 'transparent',
     }),
     ...(state === 'active' && {
-      border: `2px solid ${C.cyan}`,
-      background: `rgba(6,200,224,0.12)`,
-      color: C.cyan,
-      boxShadow: `0 0 0 4px rgba(6,200,224,0.10)`,
+      border: `2px solid ${C.red}`,
+      background: `rgba(239,68,68,0.12)`,
+      color: C.red,
+      boxShadow: `0 0 0 4px rgba(239,68,68,0.10)`,
     }),
     ...(state === 'done' && {
-      border: `2px solid ${C.teal}`,
-      background: `rgba(20,201,176,0.12)`,
-      color: C.teal,
+      border: `2px solid ${C.red}`,
+      background: `rgba(239,68,68,0.12)`,
+      color: C.red,
     }),
   };
 
@@ -87,8 +87,8 @@ export function StepRail({ steps }: StepRailProps) {
               whiteSpace: 'nowrap',
               transition: 'color 0.3s ease',
               color: step.state === 'pending' ? C.muted
-                : step.state === 'active' ? C.cyan
-                : C.teal,
+                : step.state === 'active' ? C.red
+                : C.red,
             }}>
               {step.label}
             </span>
@@ -103,7 +103,7 @@ export function StepRail({ steps }: StepRailProps) {
               marginLeft: 6,
               marginRight: 6,
               borderRadius: 1,
-              background: step.state === 'done' ? C.teal : C.border,
+              background: step.state === 'done' ? C.red : C.border,
               transition: 'background 0.4s ease',
             }} />
           )}

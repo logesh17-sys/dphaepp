@@ -34,6 +34,7 @@ const CreatePrescription = () => {
   const [searching, setSearching] = useState(false);
   const [diagnosis, setDiagnosis] = useState('');
   const [instructions, setInstructions] = useState('');
+  const [remarks, setRemarks] = useState('');
   const [medicines, setMedicines] = useState<MedicineInput[]>([
     { name: '', dosage: '', frequency: '', duration: '' },
   ]);
@@ -111,6 +112,7 @@ const CreatePrescription = () => {
         diagnosis,
         medicines,
         instructions,
+        remarks,
       });
 
       setSubmitted(true);
@@ -297,6 +299,17 @@ const CreatePrescription = () => {
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               rows={3}
+            />
+          </div>
+
+          {/* Remarks */}
+          <div className="space-y-2">
+            <Label>Remarks (Optional)</Label>
+            <Textarea
+              placeholder="e.g., Patient is allergic to anesthesia, special notes, etc."
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              rows={2}
             />
           </div>
 

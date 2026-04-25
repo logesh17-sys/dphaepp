@@ -15,9 +15,9 @@ interface OTPCellsProps {
 }
 
 const C = {
-  cyan: '#06C8E0',
-  teal: '#14C9B0',
-  red: '#F43F5E',
+  red: '#EF4444',
+  crimson: '#991B1B',
+  green: '#22C55E',
   surface: '#0C1527',
   border: '#1A2B45',
   text: '#E8F0FE',
@@ -30,18 +30,25 @@ export function OTPCells({ value, onChange, cellState, disabled }: OTPCellsProps
   useEffect(() => {
     if (cellState === 'idle') {
       const firstEmpty = value.findIndex(v => v === '');
-      const idx = firstEmpty === -1 ? 0 : firstEmpty;
-      refs.current[idx]?.focus();
+      if (firstEmpty !== -1) {
+        refs.current[firstEmpty]?.focus();
+      } else {
+        // When all cells are filled, remove focus to prevent 
+        // highlighting the first digit and dismiss mobile keyboard.
+        if (document.activeElement instanceof HTMLInputElement) {
+          document.activeElement.blur();
+        }
+      }
     }
   }, [cellState, value]);
 
   // When wrong, briefly shake then let parent clear the value
   const borderColor = cellState === 'wrong' ? C.red
-    : cellState === 'correct' ? C.teal
+    : cellState === 'correct' ? C.green
     : C.border;
 
-  const bgColor = cellState === 'wrong' ? 'rgba(244,63,94,0.08)'
-    : cellState === 'correct' ? 'rgba(20,201,176,0.07)'
+  const bgColor = cellState === 'wrong' ? 'rgba(239,68,68,0.08)'
+    : cellState === 'correct' ? 'rgba(34,197,94,0.07)'
     : C.surface;
 
   function handleChange(idx: number, rawVal: string) {
@@ -119,7 +126,7 @@ export function OTPCells({ value, onChange, cellState, disabled }: OTPCellsProps
             height: 60,
             borderRadius: 11,
             background: bgColor,
-            border: `2px solid ${digit || cellState !== 'idle' ? (cellState !== 'idle' ? borderColor : C.cyan) : C.border}`,
+            border: `2px solid ${digit || cellState !== 'idle' ? (cellState !== 'idle' ? borderColor : C.red) : C.border}`,
             color: C.text,
             fontSize: 26,
             fontWeight: 800,
@@ -134,8 +141,8 @@ export function OTPCells({ value, onChange, cellState, disabled }: OTPCellsProps
           }}
           onFocusCapture={e => {
             if (cellState === 'idle') {
-              (e.target as HTMLInputElement).style.borderColor = C.cyan;
-              (e.target as HTMLInputElement).style.boxShadow = `0 0 0 3px rgba(6,200,224,0.12)`;
+              (e.target as HTMLInputElement).style.borderColor = C.red;
+              (e.target as HTMLInputElement).style.boxShadow = `0 0 0 3px rgba(239,68,68,0.12)`;
             }
           }}
           onBlur={e => {

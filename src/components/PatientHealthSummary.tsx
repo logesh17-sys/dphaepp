@@ -75,6 +75,10 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
     setExpandedSection(expandedSection === section ? null : section);
   };
 
+  const allRemarks = Array.from(
+    new Set(summary.treatingDoctors.flatMap((doc) => doc.remarks || []))
+  ).filter(Boolean);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -106,7 +110,7 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
                     {med.dosage} · {med.frequency}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[10px] text-accent font-medium bg-accent/10 rounded-full px-2 py-0.5">
+                <span className="inline-flex items-center gap-1 text-[10px] text-red-600 font-medium bg-red-500/10 rounded-full px-2 py-0.5">
                   <Activity className="w-2.5 h-2.5" /> Active
                 </span>
               </div>
@@ -193,6 +197,34 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
             </div>
           ))}
         </SummarySection>
+
+        {/* Remarks */}
+        <SummarySection
+          icon={<AlertCircle className="w-4 h-4 text-red-600" />}
+          title="Remarks"
+          count={allRemarks.length}
+          expanded={expandedSection === 'remarks'}
+          onToggle={() => toggleSection('remarks')}
+          accentColor="text-red-600"
+          emptyMessage="No remarks found"
+        >
+          {allRemarks.length > 0 ? (
+            <div className="py-2.5">
+              <ul className="space-y-2">
+                {allRemarks.map((r, i) => (
+                  <li key={i} className="flex gap-2 items-start bg-red-600/5 rounded-md p-2.5 border border-red-600/10">
+                    <span className="text-red-600/60 mt-0.5">•</span>
+                    <span className="text-xs text-foreground/85 leading-relaxed">{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="py-4 flex flex-col items-center justify-center text-center">
+              <p className="text-xs text-muted-foreground">No special remarks or allergies listed by treating doctors.</p>
+            </div>
+          )}
+        </SummarySection>
       </div>
 
       {/* Timeline */}
@@ -227,7 +259,6 @@ function AISummaryPanel({
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showChat, setShowChat] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -282,166 +313,98 @@ function AISummaryPanel({
   };
 
   return (
-    <div className="clinical-card-static gradient-border overflow-hidden">
+    <div className="clinical-card-static gradient-border overflow-hidden flex flex-col h-[380px]">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-white" />
-          </div>
-          <h3 className="text-sm font-semibold text-foreground">
-            AI Health Summary {patientName ? `— ${patientName}` : ''}
-          </h3>
-          <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">Offline AI</span>
+      <div className="flex items-center gap-2 mb-3 border-b border-border pb-3 shrink-0">
+        <div className="w-6 h-6 rounded-md bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shrink-0">
+          <Sparkles className="w-3.5 h-3.5 text-white" />
         </div>
-        <div className="flex items-center gap-1.5">
-          {aiSummary && (
-            <button
-              onClick={() => setShowChat(!showChat)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                showChat
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              }`}
-            >
-              <MessageCircle className="w-3 h-3" />
-              Ask follow-up
-            </button>
-          )}
-        </div>
+        <h3 className="text-sm font-semibold text-foreground">
+          AI Health Assistant {patientName ? `— ${patientName}` : ''}
+        </h3>
+        <span className="text-[10px] bg-red-600/10 text-red-600 px-1.5 py-0.5 rounded-full font-medium ml-auto">Offline AI</span>
       </div>
 
       {/* Error */}
       {error && (
-        <div className="mb-3 p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2">
+        <div className="mb-3 p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2 shrink-0">
           <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0 mt-0.5" />
           <p className="text-xs text-destructive">{error}</p>
         </div>
       )}
 
-      {/* AI Summary Text */}
-      {loading && !aiSummary ? (
-        <div className="flex items-center gap-2 py-6 justify-center">
-          <Loader2 className="w-4 h-4 animate-spin text-primary" />
-          <span className="text-xs text-muted-foreground">Analyzing your health records…</span>
-        </div>
-      ) : aiSummary ? (
-        <div className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap ai-summary-text">
-          <AIFormattedText text={chatHistory[0]?.text || aiSummary} />
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground py-4 text-center">
-          {summary.narrativeSummary}
-        </p>
-      )}
+      {/* Chat messages */}
+      <div className="flex-1 overflow-y-auto space-y-3 mb-3 pr-1 min-h-0">
+        {chatHistory.length === 0 && loading && (
+          <div className="flex items-center gap-2 py-6 justify-center">
+            <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+            <span className="text-xs text-muted-foreground">Initializing AI Assistant…</span>
+          </div>
+        )}
+        {chatHistory.length > 0 && chatHistory.map((msg, i) => (
+          <div
+            key={i}
+            className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+          >
+            <div
+              className={`max-w-[85%] px-3 py-2 rounded-xl text-xs leading-relaxed ${
+                msg.role === 'user'
+                  ? 'bg-primary text-primary-foreground rounded-br-sm'
+                  : 'bg-muted/60 text-foreground border border-border rounded-bl-sm'
+              }`}
+            >
+              {msg.role === 'model' ? (
+                <AIFormattedText text={msg.text} />
+              ) : (
+                msg.text
+              )}
+            </div>
+          </div>
+        ))}
 
-      {/* Summary stats row (always visible) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-border">
-        <div className="text-center">
-          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.totalPrescriptions}</p>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Prescriptions</p>
-        </div>
-        <div className="text-center">
-          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.activeMedicines.length}</p>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Active Meds</p>
-        </div>
-        <div className="text-center">
-          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.diagnoses.length}</p>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Diagnoses</p>
-        </div>
-        <div className="text-center">
-          <p className="text-lg font-semibold text-foreground tabular-nums">{summary.treatingDoctors.length}</p>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Doctors</p>
-        </div>
+        {/* Typing indicator */}
+        {loading && chatHistory.length > 0 && (
+          <div className="flex justify-start">
+            <div className="px-3 py-2 rounded-xl bg-muted/60 border border-border rounded-bl-sm">
+              <div className="flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '300ms' }} />
+              </div>
+            </div>
+          </div>
+        )}
+        <div ref={chatEndRef} />
       </div>
 
-      {/* Chat Panel */}
-      <AnimatePresence>
-        {showChat && aiSummary && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mt-4"
-          >
-            <div className="border-t border-border pt-4">
-              <div className="flex items-center gap-2 mb-3">
-                <MessageCircle className="w-3.5 h-3.5 text-primary" />
-                <h4 className="text-xs font-semibold text-foreground">Ask a follow-up question</h4>
-              </div>
+      {/* Input */}
+      <div className="flex items-center gap-2 pt-3 border-t border-border mt-auto shrink-0">
+        <input
+          ref={inputRef}
+          type="text"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAsk()}
+          placeholder="e.g. Does the patient have any allergies?"
+          disabled={loading}
+          className="flex-1 h-10 px-3 rounded-lg text-xs bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
+        />
+        <button
+          onClick={handleAsk}
+          disabled={!question.trim() || loading}
+          className="h-10 px-3 rounded-lg bg-primary border border-transparent text-primary-foreground disabled:opacity-50 hover:opacity-90 transition-opacity flex items-center justify-center min-w-[40px]"
+        >
+          {loading ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Send className="w-3.5 h-3.5" />
+          )}
+        </button>
+      </div>
 
-              {/* Chat messages (skip first summary) */}
-              {chatHistory.length > 1 && (
-                <div className="max-h-64 overflow-y-auto space-y-3 mb-3 pr-1">
-                  {chatHistory.slice(1).map((msg, i) => (
-                    <div
-                      key={i}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className={`max-w-[85%] px-3 py-2 rounded-xl text-xs leading-relaxed ${
-                          msg.role === 'user'
-                            ? 'bg-primary text-primary-foreground rounded-br-sm'
-                            : 'bg-muted/60 text-foreground border border-border rounded-bl-sm'
-                        }`}
-                      >
-                        {msg.role === 'model' ? (
-                          <AIFormattedText text={msg.text} />
-                        ) : (
-                          msg.text
-                        )}
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Typing indicator */}
-                  {loading && (
-                    <div className="flex justify-start">
-                      <div className="px-3 py-2 rounded-xl bg-muted/60 border border-border rounded-bl-sm">
-                        <div className="flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '0ms' }} />
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '150ms' }} />
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '300ms' }} />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  <div ref={chatEndRef} />
-                </div>
-              )}
-
-              {/* Input */}
-              <div className="flex gap-2">
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAsk()}
-                  placeholder="e.g. What side effects should I watch for?"
-                  disabled={loading}
-                  className="flex-1 px-3 py-2 rounded-lg text-xs bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
-                />
-                <button
-                  onClick={handleAsk}
-                  disabled={!question.trim() || loading}
-                  className="px-3 py-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50 hover:opacity-90 transition-opacity"
-                >
-                  {loading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Send className="w-3.5 h-3.5" />
-                  )}
-                </button>
-              </div>
-
-              <p className="text-[10px] text-muted-foreground mt-2 text-center">
-                AI responses are based on your health records only · Not medical advice
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <p className="text-[10px] text-muted-foreground mt-2 text-center shrink-0">
+        AI responses are based on your health records only · Not medical advice
+      </p>
     </div>
   );
 }
@@ -534,7 +497,9 @@ function SummarySection({
           {count === 0 ? (
             <p className="text-xs text-muted-foreground py-2">{emptyMessage}</p>
           ) : (
-            children
+            <div className="max-h-[200px] overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
+              {children}
+            </div>
           )}
         </motion.div>
       )}

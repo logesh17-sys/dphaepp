@@ -36,7 +36,7 @@ export function AvailabilityBadge({ doctorId }: { doctorId: string }) {
   }
   if (status.type === 'leave') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-orange-500/10 text-orange-600 border border-orange-500/20">
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/10 text-red-600 border border-red-500/20">
         <CalendarOff className="w-2.5 h-2.5" />
         On leave until {status.until ? format(new Date(status.until), 'EEE d MMM') : '—'}
       </span>
@@ -74,20 +74,20 @@ export function DoctorAvailabilityEditor({ doctorId }: { doctorId: string }) {
 
   return (
     <div className="clinical-card-static">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         {/* Title */}
         <h3 className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">Availability Status</h3>
 
         {/* Radio options — horizontal row */}
-        <div className="flex flex-wrap gap-2 flex-1">
+        <div className="flex flex-wrap gap-2">
           {[
             { label: 'Available today', value: 'available', icon: '🟢' },
-            { label: 'On leave', value: 'leave', icon: '🟠' },
+            { label: 'On leave', value: 'leave', icon: '🔴' },
             { label: 'Busy — appointments only', value: 'busy', icon: '🟡' },
           ].map((opt) => (
             <label
               key={opt.value}
-              className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer border text-xs font-medium transition-colors ${
+              className={`inline-flex items-center whitespace-nowrap gap-2 px-3 py-2 rounded-lg cursor-pointer border text-xs font-medium transition-colors ${
                 status.type === opt.value
                   ? 'border-primary/40 bg-primary/8 text-primary'
                   : 'border-border hover:bg-muted/50 text-muted-foreground'

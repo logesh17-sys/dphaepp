@@ -19,7 +19,15 @@ async function request<T>(
     headers: { 'Content-Type': 'application/json' },
     ...opts,
   });
-  const json = await res.json();
+  
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch (err) {
+    throw new Error(`API returned invalid JSON (Status: ${res.status}): "${text}"`);
+  }
+  
   if (!json.ok) throw new Error(json.error || `API error ${res.status}`);
   return json as T;
 }
@@ -49,6 +57,7 @@ interface ApiPrescription {
   diagnosis: string;
   medicines: { name: string; dosage: string; frequency: string; duration: string }[];
   instructions: string;
+  remarks: string;
   createdAt: string;
 }
 
@@ -232,6 +241,7 @@ export interface CreatePrescriptionData {
   diagnosis: string;
   medicines: { name: string; dosage: string; frequency: string; duration: string }[];
   instructions: string;
+  remarks: string;
 }
 
 export async function createPrescription(data: CreatePrescriptionData): Promise<Prescription> {
@@ -275,7 +285,7 @@ export interface PatientHealthSummary {
   activeMedicines: { name: string; dosage: string; frequency: string; prescribedOn: string; doctor: string }[];
   completedMedicines: { name: string; dosage: string; duration: string; prescribedOn: string; doctor: string }[];
   diagnoses: { diagnosis: string; date: string; doctor: string; status: PrescriptionStatus }[];
-  treatingDoctors: { name: string; hospital: string; prescriptionCount: number; lastVisit: string }[];
+  treatingDoctors: { name: string; hospital: string; prescriptionCount: number; lastVisit: string; remarks: string[] }[];
   firstVisit: string | null;
   lastVisit: string | null;
   narrativeSummary: string;
@@ -320,23 +330,29 @@ export async function generatePatientSummary(patientId: string): Promise<Patient
 
   const totalMedicines = activeMedicines.length + completedMedicines.length;
 
-  const doctorMap = new Map<string, { name: string; hospital: string; count: number; lastVisit: string }>();
+  const doctorMap = new Map<string, { name: string; hospital: string; count: number; lastVisit: string; remarks: string[] }>();
   for (const rx of prescriptions) {
     const existing = doctorMap.get(rx.doctorId);
+    const rxRemarks = rx.remarks ? [rx.remarks] : [];
     if (!existing || new Date(rx.createdAt) > new Date(existing.lastVisit)) {
       doctorMap.set(rx.doctorId, {
         name: rx.doctorName,
         hospital: rx.hospitalName,
         count: (existing?.count || 0) + 1,
         lastVisit: rx.createdAt,
+        remarks: existing ? [...existing.remarks, ...rxRemarks] : rxRemarks,
       });
     } else {
-      doctorMap.set(rx.doctorId, { ...existing, count: existing.count + 1 });
+      doctorMap.set(rx.doctorId, { 
+        ...existing, 
+        count: existing.count + 1,
+        remarks: [...existing.remarks, ...rxRemarks],
+      });
     }
   }
 
   const treatingDoctors = Array.from(doctorMap.values())
-    .map((d) => ({ name: d.name, hospital: d.hospital, prescriptionCount: d.count, lastVisit: d.lastVisit }))
+    .map((d) => ({ name: d.name, hospital: d.hospital, prescriptionCount: d.count, lastVisit: d.lastVisit, remarks: Array.from(new Set(d.remarks)).filter(Boolean) }))
     .sort((a, b) => new Date(b.lastVisit).getTime() - new Date(a.lastVisit).getTime());
 
   const firstVisit = prescriptions.length > 0 ? prescriptions[prescriptions.length - 1].createdAt : null;

@@ -87,6 +87,16 @@ const EPrescription = ({ prescription }: EPrescriptionProps) => {
         </p>
       </div>
 
+      {/* Remarks */}
+      {prescription.remarks && (
+        <div className="p-4 rounded-md bg-red-600/5 border border-red-600/10 mb-6">
+          <span className="text-xs text-red-600 uppercase tracking-wider font-medium">Remarks</span>
+          <p className="text-sm text-foreground mt-1 leading-relaxed" style={{ textWrap: 'pretty' } as React.CSSProperties}>
+            {prescription.remarks}
+          </p>
+        </div>
+      )}
+
       {/* Footer */}
       <div className="flex items-end justify-between pt-4 border-t border-border">
         <div className="text-xs text-muted-foreground">

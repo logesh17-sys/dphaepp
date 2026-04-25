@@ -8,7 +8,7 @@ import { FileText, Users, TrendingUp, BarChart2, ShieldCheck } from 'lucide-reac
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { useDoctorPrescriptions } from '@/hooks/usePrescriptions';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 
 function getGreeting(): string {
@@ -96,27 +96,33 @@ const DoctorDashboard = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.18 }}
-          className="clinical-card-static cursor-pointer group hover:border-primary/40 transition-all"
-          onClick={() => navigate('/doctor/patient-access')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={e => e.key === 'Enter' && navigate('/doctor/patient-access')}
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
-                <ShieldCheck className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground text-sm">Patient Access via OTP</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Request OTP-verified access to a patient's full medical history
-                </p>
-              </div>
+          <div
+            className="p-5 rounded-2xl transition-all duration-300 border border-border group relative overflow-hidden"
+            style={{
+              background: 'linear-gradient(135deg, rgba(239,68,68,0.06), rgba(225,29,72,0.04))',
+              boxShadow: 'var(--clinical-shadow)'
+            }}
+          >
+            <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+              <ShieldCheck className="w-16 h-16 text-red-500" />
             </div>
-            <span className="text-xs text-muted-foreground group-hover:text-primary transition-colors">
-              Open →
-            </span>
+
+            <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <ShieldCheck className="w-6 h-6 text-red-500" />
+            </div>
+
+            <h3 className="text-lg font-bold text-foreground mb-1">Patient Access via OTP</h3>
+            <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
+              Securely view a patient's full medical history using 2-factor email authentication.
+            </p>
+
+            <Link
+              to="/doctor/patient-access"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors shadow-lg shadow-red-500/25"
+            >
+              Start Verification →
+            </Link>
           </div>
         </motion.div>
 

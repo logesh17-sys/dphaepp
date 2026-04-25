@@ -17,6 +17,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<User>;
   register: (data: RegisterData) => Promise<User>;
   logout: () => void;
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -56,6 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearSession();
   };
 
+  const updateUser = (user: User) => {
+    setCurrentUser(user);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -65,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        updateUser,
       }}
     >
       {children}

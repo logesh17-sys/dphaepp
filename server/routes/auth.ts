@@ -4,7 +4,7 @@
  */
 
 import { Router } from 'express';
-import { registerUser, loginUser, getUserById, changePassword } from '../db.js';
+import { registerUser, loginUser, getUserById, changePassword, updateUserContact } from '../db.js';
 
 
 const router = Router();
@@ -43,6 +43,20 @@ router.post('/change-password', (req, res) => {
     const { userId, currentPassword, newPassword } = req.body;
     changePassword(userId, currentPassword, newPassword);
     res.json({ ok: true });
+  } catch (err: any) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+// POST /api/auth/update-contact
+router.post('/update-contact', (req, res) => {
+  try {
+    const { userId, email, phone } = req.body;
+    if (!userId || !email || !phone) {
+      return res.status(400).json({ ok: false, error: 'User ID, Email, and Phone are required.' });
+    }
+    const user = updateUserContact(userId, email, phone);
+    res.json({ ok: true, user });
   } catch (err: any) {
     res.status(400).json({ ok: false, error: err.message });
   }

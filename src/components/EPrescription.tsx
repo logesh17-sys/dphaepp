@@ -33,14 +33,10 @@ const EPrescription = ({ prescription }: EPrescriptionProps) => {
       <Separator className="mb-6" />
 
       {/* Patient info */}
-      <div className="grid grid-cols-2 gap-4 mb-6 text-sm">
+      <div className="mb-6 text-sm">
         <div>
           <span className="text-muted-foreground">Patient</span>
           <p className="font-medium text-foreground">{prescription.patientName}</p>
-        </div>
-        <div>
-          <span className="text-muted-foreground">Aadhaar</span>
-          <p className="font-medium text-foreground tabular-nums">{prescription.patientAadhaar}</p>
         </div>
       </div>
 

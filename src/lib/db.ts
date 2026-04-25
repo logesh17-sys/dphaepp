@@ -13,6 +13,7 @@ export {
   loginUser,
   getUserById,
   changePassword,
+  updateContact,
 
 
   // Session (still localStorage-based for session token storage)

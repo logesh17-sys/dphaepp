@@ -207,7 +207,6 @@ const CreatePrescription = () => {
                         <UserAvatar name={patient.name} role="patient" size="sm" />
                         <div>
                           <p className="text-sm font-medium text-foreground">{patient.name}</p>
-                          <p className="text-xs text-muted-foreground tabular-nums">{patient.aadhaarNumber}</p>
                         </div>
                       </button>
                     ))}
@@ -225,7 +224,6 @@ const CreatePrescription = () => {
                 <UserAvatar name={foundPatient.name} role="patient" size="sm" />
                 <div>
                   <p className="text-sm font-medium text-foreground">{foundPatient.name}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">{foundPatient.aadhaarNumber}</p>
                 </div>
                 <CheckCircle2 className="w-4 h-4 text-accent ml-auto" />
               </motion.div>

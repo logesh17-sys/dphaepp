@@ -213,7 +213,7 @@ const DoctorPatients = () => {
                           {p.patient.name}
                         </p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          {p.patient.aadhaarNumber || '—'} · {p.prescriptionCount} Rx · Last: {format(new Date(p.lastVisit), 'dd MMM yy')}
+                          {p.prescriptionCount} Rx · Last: {format(new Date(p.lastVisit), 'dd MMM yy')}
                         </p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />

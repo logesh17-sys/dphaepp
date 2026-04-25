@@ -6,12 +6,13 @@
 
 import { Router, Request, Response } from 'express';
 import {
-  findPatientByEmail,
+  findPatientByPhone,
   findPatientByAadhaar,
   searchPatientsByName,
   getPrescriptionsByPatientId,
   insertAuditLog,
 } from '../db.js';
+import { parsePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 import { requireOTPAccess } from '../middleware/requireAuth.js';
 
 const router = Router();
@@ -30,33 +31,42 @@ router.get('/search', (req: Request, res: Response) => {
   res.json({ ok: true, patients });
 });
 
-// ── POST /api/patients/check-email ─────────────────────────────────
-// Called in Step 1 — doctor supplies email, we confirm patient exists.
-router.post('/check-email', (req: Request, res: Response) => {
-  const { email, doctorId } = req.body as { email?: string; doctorId?: string };
+// ── POST /api/patients/check-phone ─────────────────────────────────
+// Called in Step 1 — doctor supplies phone, we confirm patient exists.
+router.post('/check-phone', (req: Request, res: Response) => {
+  const { phone, doctorId } = req.body as { phone?: string; doctorId?: string };
 
-  if (!email || !doctorId) {
-    res.status(400).json({ ok: false, error: 'email and doctorId are required.' });
+  if (!phone || !doctorId) {
+    res.status(400).json({ ok: false, error: 'phone and doctorId are required.' });
     return;
   }
 
-  const patient = findPatientByEmail(email);
+  if (!isValidPhoneNumber(phone)) {
+    res.status(400).json({ ok: false, error: 'Invalid phone format.' });
+    return;
+  }
+
+  const e164Phone = parsePhoneNumber(phone).format('E.164');
+  const patient = findPatientByPhone(e164Phone);
+  
   if (!patient) {
-    res.status(404).json({ ok: false, error: 'No patient found with this email. Check and re-enter.' });
+    res.status(404).json({ ok: false, error: 'No patient found with this number. Check and re-enter.' });
     return;
   }
 
-  res.json({ ok: true, exists: true, name: patient.name });
+  // Mask phone for response
+  const maskedPhone = e164Phone.slice(0, -4).replace(/\d/g, '*') + e164Phone.slice(-4);
+  res.json({ ok: true, exists: true, name: patient.name, maskedPhone });
 });
 
 
 // ── GET /api/patients/profile ───────────────────────────────────────
 // OTP-gated — requires a valid otp_access JWT in Authorization header.
 router.get('/profile', requireOTPAccess, (req: Request, res: Response) => {
-  const patientEmail = req.patientEmail!;
+  const patientPhone = req.patientPhone!;
   const doctorId = req.doctorId!;
 
-  const patient = findPatientByEmail(patientEmail);
+  const patient = findPatientByPhone(patientPhone);
   if (!patient) {
     res.status(404).json({ ok: false, error: 'Patient not found.' });
     return;

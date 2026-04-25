@@ -14,7 +14,7 @@ import { PatientHealthSummary } from '@/components/PatientHealthSummary';
 import PrescriptionCard from '@/components/PrescriptionCard';
 import { UserAvatar } from '@/components/UserAvatar';
 import {
-  checkPatientEmail,
+  checkPatientPhone,
   generateOTP,
   verifyOTP,
   fetchPatientProfile,
@@ -167,29 +167,35 @@ function Avatar({ name, size = 56 }: { name: string; size?: number }) {
 // ── Step components ─────────────────────────────────────────────────
 
 // STEP 1
-function Step1Email({
+function Step1Phone({
   doctorId,
   onSuccess,
 }: {
   doctorId: string;
-  onSuccess: (email: string, name: string) => void;
+  onSuccess: (phone: string, name: string) => void;
 }) {
-  const [email, setEmail] = useState('');
+  const [countryCode, setCountryCode] = useState('+91');
+  const [phoneDigits, setPhoneDigits] = useState('');
   const [feedback, setFeedback] = useState<{ msg: string; color: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [shake, setShake] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  const isValidFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const e164Regex = /^\+[1-9]\d{7,14}$/;
+  const fullPhone = `${countryCode}${phoneDigits}`;
+  const isValidFormat = phoneDigits.length >= 8 && phoneDigits.length <= 12 && e164Regex.test(fullPhone);
 
   function handleChange(val: string) {
-    setEmail(val);
+    const digits = val.replace(/\D/g, ''); // strip non-digits automatically
+    setPhoneDigits(digits);
     setFeedback(null);
-    if (!val) return;
-    if (!isValidFormat) {
-      setFeedback({ msg: 'Invalid email format', color: C.red });
-    } else if (!val.toLowerCase().endsWith('@gmail.com')) {
-      setFeedback({ msg: 'Note: OTP delivery works best with Gmail addresses', color: C.amber });
+    if (!digits) return;
+    
+    if (digits.length < 8) {
+      setFeedback({ msg: 'Number too short', color: C.amber });
+    } else if (digits.length > 12) {
+      setFeedback({ msg: 'Number too long', color: C.red });
+    } else {
+      setFeedback({ msg: 'Valid format', color: C.green });
     }
   }
 
@@ -198,11 +204,11 @@ function Step1Email({
     setLoading(true);
     setFeedback(null);
     try {
-      const res = await checkPatientEmail(email.trim().toLowerCase(), doctorId);
-      setFeedback({ msg: `Patient found — ${res.name}`, color: C.teal });
-      setTimeout(() => onSuccess(email.trim().toLowerCase(), res.name), 700);
+      const res = await checkPatientPhone(fullPhone, doctorId);
+      setFeedback({ msg: `Patient found — ${res.name}`, color: C.green });
+      setTimeout(() => onSuccess(fullPhone, res.name), 700);
     } catch (err: any) {
-      setFeedback({ msg: err.message ?? 'Patient not found.', color: C.red });
+      setFeedback({ msg: err.message ?? 'No patient account found with this number. Check and re-enter.', color: C.red });
       setShake(true);
       setTimeout(() => setShake(false), 500);
     } finally {
@@ -220,27 +226,38 @@ function Step1Email({
           60% { transform: translateX(-4px); }
           80% { transform: translateX(4px); }
         }
-        @keyframes panelIn {
-          from { opacity: 0; transform: translateY(10px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
       `}</style>
-      <h2 style={headingStyle}>Enter patient email</h2>
-      <p style={subStyle}>Type the patient's registered Gmail address.</p>
+      <h2 style={headingStyle}>Enter patient phone number</h2>
+      <p style={subStyle}>Type the patient's registered mobile number.</p>
 
       <div style={{
         animation: shake ? 'shake 0.4s ease' : undefined,
         marginBottom: 8,
+        display: 'flex',
+        gap: 8,
       }}>
+        <select
+          value={countryCode}
+          onChange={e => setCountryCode(e.target.value)}
+          style={{ ...inputStyle, width: '100px', flexShrink: 0, padding: '11px 8px' }}
+          disabled={loading}
+        >
+          <option value="+91">+91 (IN)</option>
+          <option value="+1">+1 (US)</option>
+          <option value="+44">+44 (UK)</option>
+          <option value="+61">+61 (AU)</option>
+          <option value="+65">+65 (SG)</option>
+          <option value="+971">+971 (AE)</option>
+        </select>
         <input
-          ref={inputRef}
           style={{
             ...inputStyle,
-            borderColor: feedback?.color === C.red ? C.red : feedback?.color === C.teal ? C.teal : C.border,
+            borderColor: feedback?.color === C.red ? C.red : feedback?.color === C.green ? C.green : C.border,
+            flex: 1,
           }}
-          type="email"
-          placeholder="patient@gmail.com"
-          value={email}
+          type="tel"
+          placeholder="9876543210"
+          value={phoneDigits}
           onChange={e => handleChange(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleSubmit()}
           onFocus={e => { (e.target as HTMLInputElement).style.boxShadow = `0 0 0 3px rgba(239,68,68,0.12)`; }}
@@ -249,15 +266,29 @@ function Step1Email({
         />
       </div>
 
-      {/* Live feedback */}
       <div style={{
-        minHeight: 18, fontSize: 13,
+        minHeight: 18, fontSize: 12,
         fontFamily: 'Outfit, sans-serif',
         color: feedback?.color ?? 'transparent',
-        marginBottom: 20,
+        marginBottom: 8,
         transition: 'color 0.2s',
       }}>
         {feedback?.msg ?? '‎'}
+      </div>
+
+      <div style={{
+        background: `rgba(59,130,246,0.07)`,
+        border: `1px solid rgba(59,130,246,0.22)`,
+        borderRadius: 10,
+        padding: '12px 14px',
+        display: 'flex',
+        gap: 10,
+        alignItems: 'flex-start',
+        marginBottom: 20,
+      }}>
+        <p style={{ margin: 0, fontSize: 13, color: '#3b82f6', fontFamily: 'Outfit, sans-serif', lineHeight: 1.5 }}>
+          Numbers must be in E.164 format. Only registered patient numbers are accepted.
+        </p>
       </div>
 
       <button
@@ -270,7 +301,7 @@ function Step1Email({
         disabled={!isValidFormat || loading}
       >
         {loading ? <Spinner /> : null}
-        {loading ? 'Checking…' : 'Verify email address →'}
+        {loading ? 'Checking…' : 'Validate phone number →'}
       </button>
     </div>
   );
@@ -278,13 +309,13 @@ function Step1Email({
 
 // STEP 2
 function Step2SendOTP({
-  email,
+  phone,
   patientName,
   doctorId,
   onSuccess,
   onBack,
 }: {
-  email: string;
+  phone: string;
   patientName: string;
   doctorId: string;
   onSuccess: (result: GenerateOTPResult) => void;
@@ -299,18 +330,18 @@ function Step2SendOTP({
     setError(null);
     setSmtpLog(null);
     try {
-      const result = await generateOTP(email, doctorId);
+      const result = await generateOTP(phone, doctorId);
 
-      // Show SMTP log panel progressively
+      // Show Twilio log panel progressively
       if (result.sent) {
         setSmtpLog([
-          `host:   smtp.gmail.com`,
-          `port:   587 (STARTTLS)`,
-          `to:     ${email}`,
+          `service_sid: "VA***********"`,
+          `to:          "${phone}"`,
+          `channel:     "sms"`,
         ]);
         setTimeout(() => {
           setSmtpLog(prev =>
-            prev ? [...prev, `status: 250 OK — Message sent!`] : prev
+            prev ? [...prev, `status:      "pending" ✓ SMS queued`] : prev
           );
         }, 800);
       }
@@ -326,13 +357,13 @@ function Step2SendOTP({
     <div style={card}>
       {/* Verified header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <CheckCircle color={C.teal} size={40} />
+        <CheckCircle color={C.green} size={40} />
         <div>
           <div style={{ fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: 16, color: C.text }}>
-            Email verified
+            Phone number verified
           </div>
           <div style={{ fontSize: 13, color: C.red, fontFamily: 'Outfit, sans-serif', marginTop: 2 }}>
-            {email}
+            {phone}
           </div>
         </div>
       </div>
@@ -356,12 +387,12 @@ function Step2SendOTP({
           <line x1="12" y1="17" x2="12.01" y2="17" />
         </svg>
         <p style={{ margin: 0, fontSize: 13, color: C.amber, fontFamily: 'Outfit, sans-serif', lineHeight: 1.5 }}>
-          <strong>Patient consent required</strong> — The OTP is sent to <strong>{patientName}</strong>'s registered email.
-          The patient must voluntarily share the code with you to grant access.
+          <strong>Patient consent required</strong> — The OTP is sent to <strong>{patientName}</strong>'s phone.
+          They must choose to share it with you.
         </p>
       </div>
 
-      {/* SMTP log */}
+      {/* Simulated Twilio log */}
       {smtpLog && (
         <div style={{
           background: C.surface,
@@ -414,7 +445,7 @@ function Step2SendOTP({
 
 // STEP 3
 function Step3VerifyOTP({
-  email,
+  phone,
   doctorId,
   expiresAt,
   devOtp,
@@ -422,7 +453,7 @@ function Step3VerifyOTP({
   onBack,
   onResend,
 }: {
-  email: string;
+  phone: string;
   doctorId: string;
   expiresAt: number;
   devOtp?: string;
@@ -454,7 +485,7 @@ function Step3VerifyOTP({
     setLoading(true);
     setError(null);
     try {
-      const result = await verifyOTP(email, otp, doctorId);
+      const result = await verifyOTP(phone, otp, doctorId);
       setCellState('correct');
       setTimeout(() => onSuccess(result.accessToken, result.expiresIn), 500);
     } catch (err: any) {
@@ -482,7 +513,7 @@ function Step3VerifyOTP({
     <div style={card}>
       <h2 style={headingStyle}>Enter the OTP</h2>
       <p style={subStyle}>
-        A 6-digit OTP was sent to <span style={{ color: C.red }}>{email}</span>.
+        A 6-digit code was sent to <span style={{ color: C.red }}>{phone}</span>.
         Ask the patient to share it with you.
       </p>
 
@@ -723,9 +754,6 @@ function Step4PatientData({
           <UserAvatar name={patient.name} role="patient" size="lg" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">{patient.name}</h2>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              Aadhaar: {patient.aadhaarNumber || '—'}
-            </p>
           </div>
         </div>
 
@@ -806,7 +834,7 @@ export default function PatientAccessWizard() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<WizardStep>(0);
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [patientName, setPatientName] = useState('');
   const [otpResult, setOtpResult] = useState<GenerateOTPResult | null>(null);
   const [accessToken, setAccessToken] = useState('');
@@ -818,7 +846,7 @@ export default function PatientAccessWizard() {
   }
 
   const steps: { label: string; state: StepState }[] = [
-    { label: 'Email', state: step === 0 ? 'active' : step > 0 ? 'done' : 'pending' },
+    { label: 'Phone', state: step === 0 ? 'active' : step > 0 ? 'done' : 'pending' },
     { label: 'Send OTP', state: step === 1 ? 'active' : step > 1 ? 'done' : 'pending' },
     { label: 'Verify OTP', state: step === 2 ? 'active' : step > 2 ? 'done' : 'pending' },
     { label: 'Patient Data', state: step === 3 ? 'active' : 'pending' },
@@ -826,7 +854,7 @@ export default function PatientAccessWizard() {
 
   function reset() {
     setStep(0);
-    setEmail('');
+    setPhone('');
     setPatientName('');
     setOtpResult(null);
     setAccessToken('');
@@ -882,10 +910,10 @@ export default function PatientAccessWizard() {
         {/* Step panel */}
         <div style={{ width: '100%', maxWidth: 560 }}>
           {step === 0 && (
-            <Step1Email
+            <Step1Phone
               doctorId={currentUser.id}
-              onSuccess={(em, name) => {
-                setEmail(em);
+              onSuccess={(ph, name) => {
+                setPhone(ph);
                 setPatientName(name);
                 setStep(1);
               }}
@@ -894,7 +922,7 @@ export default function PatientAccessWizard() {
 
           {step === 1 && (
             <Step2SendOTP
-              email={email}
+              phone={phone}
               patientName={patientName}
               doctorId={currentUser.id}
               onSuccess={(result) => {
@@ -907,7 +935,7 @@ export default function PatientAccessWizard() {
 
           {step === 2 && otpResult && (
             <Step3VerifyOTP
-              email={email}
+              phone={phone}
               doctorId={currentUser.id}
               expiresAt={otpResult.expiresAt}
               devOtp={otpResult.devOtp}

@@ -19,9 +19,9 @@ export interface DoctorSessionPayload {
 
 export interface OTPAccessPayload {
   doctorId: string;
-  patientEmail: string;
+  patientPhone: string;
   scope: 'patient_read';
-  type: 'otp_access';
+  type: 'sms_otp_access';
   jti: string;
 }
 
@@ -29,6 +29,7 @@ declare global {
   namespace Express {
     interface Request {
       doctorId?: string;
+      patientPhone?: string;
       patientEmail?: string;
       tokenJti?: string;
     }
@@ -67,7 +68,7 @@ export function requireOTPAccess(req: Request, res: Response, next: NextFunction
     const token = auth.slice(7);
     const payload = jwt.verify(token, JWT_SECRET) as OTPAccessPayload;
 
-    if (payload.type !== 'otp_access') {
+    if (payload.type !== 'sms_otp_access') {
       res.status(403).json({ ok: false, error: 'Wrong token type.' });
       return;
     }
@@ -81,7 +82,7 @@ export function requireOTPAccess(req: Request, res: Response, next: NextFunction
     }
 
     req.doctorId = payload.doctorId;
-    req.patientEmail = payload.patientEmail;
+    req.patientPhone = payload.patientPhone;
     req.tokenJti = payload.jti;
     next();
   } catch (err: any) {

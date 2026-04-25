@@ -1,28 +1,27 @@
 /**
  * server/routes/otp.ts
- * OTP generation, verification, and revocation endpoints.
+ * OTP generation, verification, and revocation endpoints using Twilio SMS + Redis.
  */
 
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
-import nodemailer from 'nodemailer';
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
-import { setOTP, getOTP, updateOTP, deleteOTP, revokeToken } from '../otpStore.js';
+import { redis } from '../services/redis.js';
+import { twilioClient } from '../services/twilio.js';
 import { JWT_SECRET } from '../middleware/requireAuth.js';
+import { revokeToken } from '../otpStore.js'; // Keep for revocation logic or move it
 
 const router = Router();
 
-const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const OTP_TTL_SEC = 10 * 60; // 10 minutes
 const MAX_ATTEMPTS = 5;
 
 // ── Rate limiter: 3 generate requests per doctor per hour ──────────
-// keyGenerator uses doctorId so the IP is never inspected → no IPv6 warning
 const otpRateLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 3,
   keyGenerator: (req) => `doctor:${req.body?.doctorId ?? 'anon'}`,
-  // Skip if no doctorId — body validation below will reject it anyway
   skip: (req) => !req.body?.doctorId,
   handler: (_req, res) =>
     res.status(429).json({
@@ -33,157 +32,162 @@ const otpRateLimit = rateLimit({
   legacyHeaders: false,
 });
 
+// ── POST /api/otp/send ──────────────────────────────────────────
+router.post('/send', otpRateLimit, async (req: Request, res: Response) => {
+  const { phone, doctorId } = req.body as { phone?: string; doctorId?: string };
 
-// ── Build Nodemailer transporter ───────────────────────────────────
-
-function createTransporter() {
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-
-  if (!user || !pass || user === 'yourapp@gmail.com') {
-    return null; // SMTP not configured
-  }
-
-  return nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false, // STARTTLS
-    auth: { user, pass },
-  });
-}
-
-// ── POST /api/otp/generate ──────────────────────────────────────────
-router.post('/generate', otpRateLimit, async (req: Request, res: Response) => {
-  const { patientEmail, doctorId } = req.body as { patientEmail?: string; doctorId?: string };
-
-  if (!patientEmail || !doctorId) {
-    res.status(400).json({ ok: false, error: 'patientEmail and doctorId are required.' });
-    return;
-  }
-
-  const otp = crypto.randomInt(100_000, 999_999).toString();
-  const expiresAt = Date.now() + OTP_TTL_MS;
-
-  setOTP(patientEmail.toLowerCase(), {
-    otp,
-    doctorId,
-    attempts: 0,
-    expiresAt,
-  });
-
-  const transporter = createTransporter();
-
-  if (!transporter) {
-    // Dev mode — log OTP to server console so testing is possible without SMTP
-    console.log(`\n🔑 [DEV] OTP for ${patientEmail}: ${otp}  (expires in 10 min)\n`);
-    res.status(200).json({
-      ok: true,
-      sent: false,
-      devMode: true,
-      devOtp: otp,
-      expiresAt,
-      message: 'SMTP not configured in .env. Using console log dev mode.',
-    });
+  if (!phone || !doctorId) {
+    res.status(400).json({ ok: false, error: 'phone and doctorId are required.' });
     return;
   }
 
   try {
-    await transporter.verify(); // Test connection before sending
-    await transporter.sendMail({
-      from: `"DPHePP" <${process.env.SMTP_USER}>`,
-      to: patientEmail,
-      subject: 'Your Doctor Access OTP — DPHePP',
-      html: `
-        <div style="font-family:sans-serif;max-width:480px;margin:auto;padding:20px">
-          <div style="background:#07101F;border-radius:16px;padding:32px;text-align:center">
-            <h2 style="color:#06C8E0;margin:0 0 8px 0;font-size:22px">
-              DPHePP — Access Request
-            </h2>
-            <p style="color:#637796;font-size:14px;margin:0 0 24px 0">
-              A doctor has requested access to your medical records.
-              Share the code below <strong style="color:#E8F0FE">only if you are with your doctor right now</strong>.
-            </p>
-            <div style="background:#0C1527;border:1px solid #1A2B45;border-radius:12px;padding:28px;margin:0 auto">
-              <div style="font-size:40px;font-weight:800;letter-spacing:10px;color:#06C8E0;font-family:monospace">
-                ${otp}
-              </div>
-              <div style="color:#637796;font-size:13px;margin-top:10px">
-                Valid for <strong style="color:#F59E0B">10 minutes</strong>. Single use only.
-              </div>
-            </div>
-          </div>
-        </div>`,
-    });
+    if (!twilioClient) {
+      // Dev mode when Twilio is not configured
+      console.log(`\n🔑 [DEV] Simulated SMS OTP for ${phone}  (expires in 10 min)\n`);
+      
+      await redis.set(
+        `otp_session:${phone}`,
+        JSON.stringify({ doctorId, attempts: 0, phone }),
+        { EX: OTP_TTL_SEC }
+      );
+      
+      res.status(200).json({
+        ok: true,
+        sent: true,
+        devMode: true,
+        devOtp: '123456', // Simulated fixed OTP for dev mode
+        expiresAt: Date.now() + OTP_TTL_SEC * 1000,
+        status: 'pending',
+        message: 'Twilio not configured in .env. Using simulated dev mode.',
+      });
+      return;
+    }
 
-    res.json({ ok: true, sent: true, expiresAt });
-  } catch (err: any) {
-    console.error('SMTP error:', err);
-    res.status(500).json({
-      ok: false,
-      sent: false,
-      error: `Email failed: ${err.message}. Check your .env credentials.`,
+    const verification = await twilioClient.verify.v2
+      .services(process.env.TWILIO_VERIFY_SID!)
+      .verifications.create({ to: phone, channel: 'sms' });
+
+    if (verification.status !== 'pending') {
+      res.status(500).json({ ok: false, error: 'Failed to send OTP' });
+      return;
+    }
+
+    // Store doctor→patient binding in Redis (10 min TTL)
+    await redis.set(
+      `otp_session:${phone}`,
+      JSON.stringify({ doctorId, attempts: 0, phone }),
+      { EX: OTP_TTL_SEC }
+    );
+
+    res.json({
+      ok: true,
+      sent: true,
+      status: verification.status,
+      expiresAt: Date.now() + OTP_TTL_SEC * 1000,
+      expiresIn: OTP_TTL_SEC,
     });
+  } catch (err: any) {
+    console.error('Twilio Error:', err);
+    if (err.code === 60200) {
+      res.status(400).json({ ok: false, error: 'Invalid phone number format.' });
+    } else if (err.code === 60203) {
+      res.status(429).json({ ok: false, error: 'Too many OTP requests. Wait 10 minutes.' });
+    } else {
+      res.status(500).json({ ok: false, error: err.message ?? 'Failed to send OTP via Twilio' });
+    }
   }
 });
 
 // ── POST /api/otp/verify ────────────────────────────────────────────
-router.post('/verify', (req: Request, res: Response) => {
-  const { patientEmail, otp, doctorId } = req.body as {
-    patientEmail?: string;
+router.post('/verify', async (req: Request, res: Response) => {
+  const { phone, otp, doctorId } = req.body as {
+    phone?: string;
     otp?: string;
     doctorId?: string;
   };
 
-  if (!patientEmail || !otp || !doctorId) {
-    res.status(400).json({ ok: false, error: 'patientEmail, otp, and doctorId are required.' });
+  if (!phone || !otp || !doctorId) {
+    res.status(400).json({ ok: false, error: 'phone, otp, and doctorId are required.' });
     return;
   }
 
-  const entry = getOTP(patientEmail.toLowerCase());
+  try {
+    // Check session still valid
+    const sessionStr = await redis.get(`otp_session:${phone}`);
+    if (!sessionStr) {
+      res.status(410).json({
+        ok: false,
+        error: 'OTP expired or not requested. Start again.'
+      });
+      return;
+    }
 
-  if (!entry) {
-    res.status(410).json({ ok: false, error: 'OTP expired or not found. Please request a new one.' });
-    return;
-  }
+    const session = JSON.parse(sessionStr);
 
-  // Rate limit by attempts
-  if (entry.attempts >= MAX_ATTEMPTS) {
-    deleteOTP(patientEmail.toLowerCase());
-    res.status(429).json({
-      ok: false,
-      error: 'Too many failed attempts. This OTP has been invalidated. Request a new one.',
-    });
-    return;
-  }
+    // Ensure same doctor who sent the OTP
+    if (session.doctorId !== doctorId) {
+      res.status(403).json({ ok: false, error: 'Session mismatch. Unauthorized.' });
+      return;
+    }
 
-  if (otp !== entry.otp || doctorId !== entry.doctorId) {
-    updateOTP(patientEmail.toLowerCase(), { attempts: entry.attempts + 1 });
-    const attemptsLeft = MAX_ATTEMPTS - entry.attempts - 1;
+    // Rate limit: max 5 wrong attempts
+    if (session.attempts >= MAX_ATTEMPTS) {
+      await redis.del(`otp_session:${phone}`);
+      res.status(429).json({
+        ok: false,
+        error: 'Too many wrong attempts. Request a new OTP.'
+      });
+      return;
+    }
+
+    let isApproved = false;
+
+    if (!twilioClient) {
+      // Dev mode
+      isApproved = otp === '123456';
+    } else {
+      const check = await twilioClient.verify.v2
+        .services(process.env.TWILIO_VERIFY_SID!)
+        .verificationChecks.create({ to: phone, code: otp });
+      
+      isApproved = check.status === 'approved';
+    }
+
+    if (isApproved) {
+      // Single use: delete session
+      await redis.del(`otp_session:${phone}`);
+
+      const jti = crypto.randomUUID();
+      const accessToken = jwt.sign(
+        {
+          doctorId,
+          patientPhone: phone,
+          scope: 'patient_read',
+          type: 'sms_otp_access',
+          jti,
+        },
+        JWT_SECRET,
+        { expiresIn: '10m' }
+      );
+
+      res.json({ ok: true, verified: true, accessToken, expiresIn: 600 });
+      return;
+    }
+
+    // Wrong code — increment attempts in Redis
+    session.attempts += 1;
+    await redis.set(`otp_session:${phone}`, JSON.stringify(session), { KEEPTTL: true });
+
     res.status(401).json({
       ok: false,
-      error: 'Incorrect OTP.',
-      attemptsLeft,
+      error: 'Invalid OTP',
+      attemptsLeft: MAX_ATTEMPTS - session.attempts
     });
-    return;
+  } catch (err: any) {
+    console.error('Verify Error:', err);
+    res.status(500).json({ ok: false, error: err.message ?? 'Verification failed' });
   }
-
-  // ✅ Correct — single-use: delete immediately
-  deleteOTP(patientEmail.toLowerCase());
-
-  const jti = crypto.randomUUID();
-  const accessToken = jwt.sign(
-    {
-      doctorId,
-      patientEmail: patientEmail.toLowerCase(),
-      scope: 'patient_read',
-      type: 'otp_access',
-      jti,
-    },
-    JWT_SECRET,
-    { expiresIn: '10m' }
-  );
-
-  res.json({ ok: true, accessToken, expiresIn: 600 });
 });
 
 // ── POST /api/otp/revoke ────────────────────────────────────────────

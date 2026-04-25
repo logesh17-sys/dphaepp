@@ -136,6 +136,18 @@ export async function changePassword(
   });
 }
 
+export async function updateContact(
+  userId: string,
+  email: string,
+  phone: string
+): Promise<User> {
+  const res = await request<{ ok: true; user: ApiUser }>('/auth/update-contact', {
+    method: 'POST',
+    body: JSON.stringify({ userId, email, phone }),
+  });
+  return adaptUser(res.user);
+}
+
 // ── Session (stored in localStorage like before) ─────────────────
 
 const SESSION_KEY = 'medscript_session';

@@ -19,6 +19,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ prescriptions }) =
   const [isMaximized, setIsMaximized] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [aiProvider, setAiProvider] = useState<'webllm' | 'ollama' | null>(null);
   const [loadingModel, setLoadingModel] = useState(false);
   const [modelReady, setModelReady] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
@@ -34,6 +35,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ prescriptions }) =
   }, [messages, isGenerating]);
 
   const initAI = async () => {
+    // 1. Check for Ollama first
+    const { checkOllamaStatus } = await import('../../lib/ollama');
+    const hasOllama = await checkOllamaStatus();
+
+    if (hasOllama) {
+      setAiProvider('ollama');
+      setModelReady(true);
+      return;
+    }
+
+    // 2. Fallback to WebLLM
     const supported = await isWebGPUSupported();
     if (!supported) {
       setError("WebGPU is not supported in this browser. Please use Chrome 113+ or Edge 113+.");
@@ -41,6 +53,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ prescriptions }) =
     }
 
     setLoadingModel(true);
+    setAiProvider('webllm');
     try {
       await loadModel((p) => setLoadingProgress(p));
       setModelReady(true);
@@ -66,21 +79,34 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ prescriptions }) =
 
     try {
       const prompt = buildMedicalPrompt(prescriptions, userMsg);
-      let fullResponse = "";
       
       // Add empty assistant message to stream into
       setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
 
-      await generateResponse(prompt, (token) => {
-        setMessages(prev => {
-          const updated = [...prev];
-          updated[updated.length - 1].content = token;
-          return updated;
+      if (aiProvider === 'ollama') {
+        const { generateOllamaResponse } = await import('../../lib/ollama');
+        await generateOllamaResponse(prompt, (token) => {
+          setMessages(prev => {
+            const updated = [...prev];
+            updated[updated.length - 1].content = token;
+            return updated;
+          });
         });
-      });
+      } else {
+        await generateResponse(prompt, (token) => {
+          setMessages(prev => {
+            const updated = [...prev];
+            updated[updated.length - 1].content = token;
+            return updated;
+          });
+        });
+      }
 
-    } catch (e) {
-      setMessages(prev => [...prev, { role: 'assistant', content: "I'm sorry, I encountered an error processing your request." }]);
+    } catch (e: any) {
+      const fallbackMsg = e.message?.includes('Ollama') 
+        ? "Failed to connect to local Ollama instance."
+        : "I'm sorry, I encountered an error processing your request.";
+      setMessages(prev => [...prev, { role: 'assistant', content: fallbackMsg }]);
     } finally {
       setIsGenerating(false);
     }
@@ -119,7 +145,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ prescriptions }) =
                 MedScript AI Assistant
                 {modelReady && <span className="w-2 h-2 rounded-full bg-green-500" />}
               </h3>
-              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Secure Offline Advisor</p>
+              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+                {aiProvider === 'ollama' ? 'Ollama (Local)' : 'WebLLM (In-Browser)'}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -158,8 +186,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ prescriptions }) =
                   <div className="grid grid-cols-1 gap-2 w-full max-w-[280px]">
                     {[
                       "What are my current medicines?",
-                      "Symptoms of typhoid?",
-                      "Side effects of Metformin?"
+                      "Which doctors have I visited?",
+                      "When was my last diagnosis?"
                     ].map((q) => (
                       <button
                         key={q}
@@ -218,7 +246,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ prescriptions }) =
           </form>
           <div className="mt-3 flex items-center justify-center gap-2">
             <ShieldCheck className="w-3.5 h-3.5 text-green-500" />
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">In-Browser LLM • 100% Private</span>
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+              {aiProvider === 'ollama' ? 'Local Ollama Engine' : 'In-Browser LLM'} • 100% Private
+            </span>
           </div>
         </div>
       </div>

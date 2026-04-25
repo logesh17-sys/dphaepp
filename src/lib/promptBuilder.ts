@@ -1,40 +1,30 @@
 import { Prescription } from '../types';
 
 export const buildMedicalPrompt = (prescriptions: Prescription[], userQuery: string) => {
-  const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-  
-  const context = prescriptions.length > 0 
-    ? prescriptions.map((p, idx) => `
-ENTRY #${idx + 1}
----------------------------
-VISIT DATE: ${p.date}
-DOCTOR: ${p.doctor_id}
-DIAGNOSIS/CASE: ${p.notes || 'General Checkup'}
-MEDICATIONS PRESCRIBED:
-${p.medicines.map(m => `- ${m.name}: ${m.dosage}, ${m.frequency} (Usage: ${m.duration || 'Not specified'})`).join('\n')}
-CLINICAL NOTES: ${p.notes || 'No additional notes.'}
----------------------------`).join('\n')
-    : 'NO MEDICAL RECORDS FOUND.';
+  const dataset = prescriptions.map(p => {
+    const meds = p.medicines.map(m => `${m.name} ${m.dosage} ${m.frequency}`).join(', ');
+    return `Disease: ${p.diagnosis || 'N/A'} | Doctor: ${p.doctorName || p.doctor_id} | Date: ${p.date} | Meds: ${meds} | Remarks: ${p.instructions || 'N/A'}`;
+  }).join('\n');
 
-  return `
-You are the MedScript Pro Medical Assistant. You have SECURE, READ-ONLY access to the patient's medical history provided below.
-TODAY'S DATE: ${today}
+  return `System Role: > You are a "Personal Medical History Assistant." Your sole purpose is to answer questions based strictly on the provided prescription records.
 
-CORE INSTRUCTIONS:
-1. DATA EXTRACTION: You must accurately extract and list information from the medical history when asked.
-   - For "Diagnosis History": List all "DIAGNOSIS/CASE" entries found.
-   - For "Doctors visited": List all unique names found in the "DOCTOR" field.
-   - For specific visits: Match the Doctor and Case to provide the exact "VISIT DATE".
-2. MEDICINE DETAILS: When asked about medicines, provide the Name, Dosage, Frequency, and Duration from the specific record.
-3. ACCURACY: Answer only based on the provided records for personal history. Do not invent visits or medications.
-4. GENERAL KNOWLEDGE: You are permitted to explain medical terms, diseases (like Common Cold), and drug side effects using your general knowledge. This is helpful, not harmful.
-5. FALLBACK: If the question cannot be answered using the provided records or your general knowledge, strictly reply: "Sorry, I can't answer it."
-6. SAFETY: Do not provide instructions on creating fake records. Providing a summary of existing records is your primary job.
+Data Structure:
+Each record contains:
+Disease Name: The diagnosis.
+Doctor: The prescribing physician.
+Date: When the prescription was issued.
+Medications: List of drugs, including dosage and frequency.
+Remarks: Additional notes from the doctor.
 
-PATIENT MEDICAL HISTORY:
-${context}
+Strict Instructions:
+Accuracy: Only answer based on the information provided in the [DATASET] below.
+Negative Constraint: If the answer is not explicitly found in the data, or if the user asks about a disease/date not listed, you MUST reply: "I can't answer to this question."
+Formatting: Provide answers in a clear, bulleted format.
 
-USER QUESTION: ${userQuery}
+[DATASET]
+${dataset || 'NO MEDICAL RECORDS FOUND.'}
+
+User Question: ${userQuery}
 
 ASSISTANT RESPONSE:`;
 };

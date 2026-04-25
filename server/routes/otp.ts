@@ -5,7 +5,6 @@
 
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
-import twilio from 'twilio';
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import { setOTP, getOTP, updateOTP, deleteOTP, revokeToken } from '../otpStore.js';
@@ -17,12 +16,10 @@ const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_ATTEMPTS = 5;
 
 // ── Rate limiter: 3 generate requests per doctor per hour ──────────
-// keyGenerator uses doctorId so the IP is never inspected → no IPv6 warning
 const otpRateLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 3,
   keyGenerator: (req) => `doctor:${req.body?.doctorId ?? 'anon'}`,
-  // Skip if no doctorId — body validation below will reject it anyway
   skip: (req) => !req.body?.doctorId,
   handler: (_req, res) =>
     res.status(429).json({
@@ -32,20 +29,6 @@ const otpRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
-
-
-// ── Build Twilio Client ───────────────────────────────────
-
-function createTwilioClient() {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-
-  if (!sid || !token || sid === 'your_twilio_sid') {
-    return null; // Twilio not configured
-  }
-
-  return twilio(sid, token);
-}
 
 // ── POST /api/otp/generate ──────────────────────────────────────────
 router.post('/generate', otpRateLimit, async (req: Request, res: Response) => {
@@ -68,10 +51,10 @@ router.post('/generate', otpRateLimit, async (req: Request, res: Response) => {
     expiresAt,
   });
 
-  const twilioClient = createTwilioClient();
+  const apiKey = process.env.FAST2SMS_API_KEY;
 
-  if (!twilioClient || !process.env.TWILIO_PHONE_NUMBER) {
-    // Dev mode — log OTP to server console so testing is possible without Twilio
+  if (!apiKey) {
+    // Dev mode — log OTP to server console so testing is possible without Fast2SMS
     console.log(`\n🔑 [DEV] OTP for ${normPhone}: ${otp}  (expires in 10 min)\n`);
     res.status(200).json({
       ok: true,
@@ -79,21 +62,35 @@ router.post('/generate', otpRateLimit, async (req: Request, res: Response) => {
       devMode: true,
       devOtp: otp,
       expiresAt,
-      message: 'Twilio not configured in .env. Using console log dev mode.',
+      message: 'Fast2SMS not configured in .env. Using console log dev mode.',
     });
     return;
   }
 
   try {
-    await twilioClient.messages.create({
-      body: `DPHePP: A doctor has requested access to your records. Share this code ONLY if you are with them: ${otp}. Valid for 10 minutes.`,
-      from: process.env.TWILIO_PHONE_NUMBER,
-      to: normPhone,
+    const fetchResponse = await fetch("https://www.fast2sms.com/dev/bulkV2", {
+      method: "POST",
+      headers: {
+        "authorization": apiKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        route: "q",
+        message: `DPHePP: A doctor has requested access to your records. Share this code ONLY if you are with them: ${otp}. Valid for 10 minutes.`,
+        flash: 0,
+        numbers: normPhone // e.g. "9876543210" or "+919876543210"
+      })
     });
+
+    const data = await fetchResponse.json();
+    
+    if (!data.return) {
+      throw new Error(data.message || 'Fast2SMS API failed');
+    }
 
     res.json({ ok: true, sent: true, expiresAt });
   } catch (err: any) {
-    console.error('Twilio SMS error:', err);
+    console.error('Fast2SMS error:', err);
     res.status(500).json({
       ok: false,
       sent: false,

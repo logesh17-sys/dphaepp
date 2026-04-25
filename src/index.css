@@ -254,6 +254,21 @@
     background-size: 200% 100%;
     animation: shimmer 1.5s ease-in-out infinite;
   }
+
+  /* ── Custom Scrollbar ──────────────────────────────── */
+  .clinical-scrollbar::-webkit-scrollbar {
+    width: 5px;
+  }
+  .clinical-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .clinical-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 10px;
+  }
+  .clinical-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.5);
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════

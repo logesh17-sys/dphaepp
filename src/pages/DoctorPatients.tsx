@@ -124,41 +124,44 @@ const DoctorPatients = () => {
                         No prescriptions on record.
                       </p>
                     ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {selectedPrescriptions.map(rx => (
-                          <div key={rx.id} style={{
-                            background: '#162240',
-                            border: '1px solid #1A2B45',
-                            borderRadius: 10,
-                            padding: '12px 14px',
-                          }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                              <span style={{ fontWeight: 600, fontSize: 13, color: '#E8F0FE' }}>
-                                {rx.diagnosis}
-                              </span>
-                              <span style={{
-                                background: 'rgba(6,200,224,0.1)',
-                                border: '1px solid rgba(6,200,224,0.2)',
-                                borderRadius: 6,
-                                padding: '2px 8px',
-                                fontSize: 10,
-                                color: '#06C8E0', flexShrink: 0, marginLeft: 8,
-                              }}>
-                                Rx {rx.id.split('-').pop()?.toUpperCase() || rx.id}
-                              </span>
+                      <div className="max-h-[300px] overflow-y-auto pr-2 clinical-scrollbar">
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          {selectedPrescriptions.map(rx => (
+                            <div key={rx.id} style={{
+                              background: '#162240',
+                              border: '1px solid #1A2B45',
+                              borderRadius: 10,
+                              padding: '12px 14px',
+                            }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+                                <span style={{ fontWeight: 600, fontSize: 13, color: '#E8F0FE' }}>
+                                  {rx.diagnosis}
+                                </span>
+                                <span style={{
+                                  background: 'rgba(6,200,224,0.1)',
+                                  border: '1px solid rgba(6,200,224,0.2)',
+                                  borderRadius: 6,
+                                  padding: '2px 8px',
+                                  fontSize: 10,
+                                  color: '#06C8E0', flexShrink: 0, marginLeft: 8,
+                                }}>
+                                  Rx {rx.id.split('-').pop()?.toUpperCase() || rx.id}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: 12, color: '#637796', marginBottom: 4 }}>
+                                {rx.medicines.map(m => `${m.name} ${m.dosage}`).join(' · ')}
+                              </div>
+                              <div style={{ fontSize: 11, color: '#637796' }}>
+                                {new Date(rx.createdAt).toLocaleDateString('en-IN', {
+                                  day: 'numeric', month: 'short', year: 'numeric',
+                                })}
+                                {' · '}{rx.doctorName}
+                              </div>
                             </div>
-                            <div style={{ fontSize: 12, color: '#637796', marginBottom: 4 }}>
-                              {rx.medicines.map(m => `${m.name} ${m.dosage}`).join(' · ')}
-                            </div>
-                            <div style={{ fontSize: 11, color: '#637796' }}>
-                              {new Date(rx.createdAt).toLocaleDateString('en-IN', {
-                                day: 'numeric', month: 'short', year: 'numeric',
-                              })}
-                              {' · '}{rx.doctorName}
-                            </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
+>
                     )}
                   </div>
                 </div>
@@ -197,28 +200,30 @@ const DoctorPatients = () => {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {filtered.map((p, i) => (
-                    <motion.button
-                      key={p.patient.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.03 }}
-                      onClick={() => setSelectedPatientId(p.patient.id)}
-                      className="w-full clinical-card flex items-center gap-4 text-left group"
-                    >
-                      <UserAvatar name={p.patient.name} role="patient" size="md" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                          {p.patient.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground tabular-nums">
-                          {p.prescriptionCount} Rx · Last: {format(new Date(p.lastVisit), 'dd MMM yy')}
-                        </p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                    </motion.button>
-                  ))}
+                <div className="max-h-[600px] overflow-y-auto pr-2 clinical-scrollbar">
+                  <div className="space-y-2">
+                    {filtered.map((p, i) => (
+                      <motion.button
+                        key={p.patient.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.03 }}
+                        onClick={() => setSelectedPatientId(p.patient.id)}
+                        className="w-full clinical-card flex items-center gap-4 text-left group"
+                      >
+                        <UserAvatar name={p.patient.name} role="patient" size="md" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                            {p.patient.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {p.prescriptionCount} Rx · Last: {format(new Date(p.lastVisit), 'dd MMM yy')}
+                          </p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
               )}
             </motion.div>

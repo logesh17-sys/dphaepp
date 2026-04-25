@@ -43,14 +43,16 @@ const DoctorPrescriptions = () => {
           />
         </div>
 
-        <div className="space-y-3">
-          {filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">No prescriptions found.</p>
-          ) : (
-            filtered.map((rx) => (
-              <PrescriptionCard key={rx.id} prescription={rx} basePath="/doctor" />
-            ))
-          )}
+        <div className="max-h-[600px] overflow-y-auto pr-2 clinical-scrollbar">
+          <div className="space-y-3">
+            {filtered.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-8 text-center">No prescriptions found.</p>
+            ) : (
+              filtered.map((rx) => (
+                <PrescriptionCard key={rx.id} prescription={rx} basePath="/doctor" />
+              ))
+            )}
+          </div>
         </div>
       </div>
     </DashboardLayout>

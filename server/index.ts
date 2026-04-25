@@ -47,7 +47,10 @@ app.get('/api/health', (_req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 DPHePP backend running at http://localhost:${PORT}`);
   console.log(`   Database: server/data/dphep.db`);
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log('⚠️  SMTP not configured — Email OTPs will be logged to console (dev mode)');
+  }
   if (!process.env.FAST2SMS_API_KEY) {
-    console.log('⚠️  Fast2SMS not configured — OTPs will be logged to console (dev mode)');
+    console.log('⚠️  Fast2SMS not configured');
   }
 });

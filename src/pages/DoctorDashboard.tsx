@@ -162,19 +162,21 @@ const DoctorDashboard = () => {
         {/* Recent prescriptions */}
         <div>
           <h2 className="text-lg font-semibold text-foreground mb-4">Recent Prescriptions</h2>
-          <div className="space-y-3">
-            {prescriptions.length === 0 ? (
-              <div className="text-center py-12">
-                <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">
-                  No prescriptions yet. Issue your first prescription to get started.
-                </p>
-              </div>
-            ) : (
-              prescriptions.slice(0, 5).map((rx) => (
-                <PrescriptionCard key={rx.id} prescription={rx} basePath="/doctor" />
-              ))
-            )}
+          <div className="max-h-[400px] overflow-y-auto pr-2 clinical-scrollbar">
+            <div className="space-y-3">
+              {prescriptions.length === 0 ? (
+                <div className="text-center py-12">
+                  <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+                  <p className="text-sm text-muted-foreground">
+                    No prescriptions yet. Issue your first prescription to get started.
+                  </p>
+                </div>
+              ) : (
+                prescriptions.map((rx) => (
+                  <PrescriptionCard key={rx.id} prescription={rx} basePath="/doctor" />
+                ))
+              )}
+            </div>
           </div>
         </div>
       </div>

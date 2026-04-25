@@ -19,7 +19,7 @@ export interface DoctorSessionPayload {
 
 export interface OTPAccessPayload {
   doctorId: string;
-  patientPhone: string;
+  patientEmail: string;
   scope: 'patient_read';
   type: 'otp_access';
   jti: string;
@@ -29,7 +29,7 @@ declare global {
   namespace Express {
     interface Request {
       doctorId?: string;
-      patientPhone?: string;
+      patientEmail?: string;
       tokenJti?: string;
     }
   }
@@ -81,7 +81,7 @@ export function requireOTPAccess(req: Request, res: Response, next: NextFunction
     }
 
     req.doctorId = payload.doctorId;
-    req.patientPhone = payload.patientPhone;
+    req.patientEmail = payload.patientEmail;
     req.tokenJti = payload.jti;
     next();
   } catch (err: any) {

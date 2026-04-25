@@ -23,13 +23,14 @@ import { useState, useEffect } from 'react';
 interface PatientHealthSummaryProps {
   patientId: string;
   patientName?: string;
+  onIssuePrescription?: () => void;
 }
 
 /* ══════════════════════════════════════════════════════════════════
    Main Component
    ══════════════════════════════════════════════════════════════════ */
 
-export function PatientHealthSummary({ patientId, patientName }: PatientHealthSummaryProps) {
+export function PatientHealthSummary({ patientId, patientName, onIssuePrescription }: PatientHealthSummaryProps) {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [summary, setSummary] = useState<SummaryData | null>(null);
 
@@ -59,6 +60,18 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
           <h3 className="text-sm font-semibold text-foreground">Health Summary</h3>
         </div>
         <p className="text-sm text-muted-foreground">{summary.narrativeSummary}</p>
+        
+        {onIssuePrescription && (
+          <div className="mt-6">
+            <button
+              onClick={onIssuePrescription}
+              className="w-full py-2.5 px-4 bg-primary text-primary-foreground rounded-lg font-semibold text-sm flex items-center justify-center gap-2 hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
+            >
+              <Activity className="w-4 h-4" />
+              Issue First Prescription
+            </button>
+          </div>
+        )}
       </motion.div>
     );
   }
@@ -100,6 +113,7 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
 
       {/* Expandable detail sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Active Medications, etc. (existing content) */}
         {/* Active Medications */}
         <SummarySection
           icon={<Pill className="w-4 h-4 text-accent" />}
@@ -247,6 +261,24 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
             <span className="text-foreground font-medium">{format(new Date(summary.lastVisit), 'dd MMM yyyy')}</span>
           </div>
         </div>
+      )}
+
+      {/* Action Button */}
+      {onIssuePrescription && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.3 }}
+          className="pt-2"
+        >
+          <button
+            onClick={onIssuePrescription}
+            className="w-full py-4 px-6 bg-red-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-3 hover:bg-red-700 transition-all shadow-lg shadow-red-600/20 active:scale-[0.98]"
+          >
+            <Stethoscope className="w-5 h-5" />
+            Issue New Prescription
+          </button>
+        </motion.div>
       )}
     </motion.div>
   );

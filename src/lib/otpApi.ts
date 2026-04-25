@@ -22,14 +22,14 @@ async function request<T>(
   return json as T;
 }
 
-// Step 1 — Check patient phone
-export async function checkPatientPhone(
-  phone: string,
+// Step 1 — Check patient email
+export async function checkPatientEmail(
+  email: string,
   doctorId: string,
 ): Promise<{ name: string }> {
-  const res = await request<{ ok: true; name: string }>('/patients/check-phone', {
+  const res = await request<{ ok: true; name: string }>('/patients/check-email', {
     method: 'POST',
-    body: JSON.stringify({ phone, doctorId }),
+    body: JSON.stringify({ email, doctorId }),
   });
   return { name: res.name };
 }
@@ -43,12 +43,12 @@ export interface GenerateOTPResult {
   message?: string;
 }
 export async function generateOTP(
-  patientPhone: string,
+  patientEmail: string,
   doctorId: string,
 ): Promise<GenerateOTPResult> {
   const res = await request<{ ok: true } & GenerateOTPResult>('/otp/generate', {
     method: 'POST',
-    body: JSON.stringify({ patientPhone, doctorId }),
+    body: JSON.stringify({ patientEmail, doctorId }),
   });
   return res;
 }
@@ -59,13 +59,13 @@ export interface VerifyOTPResult {
   expiresIn: number; // seconds
 }
 export async function verifyOTP(
-  patientPhone: string,
+  patientEmail: string,
   otp: string,
   doctorId: string,
 ): Promise<VerifyOTPResult> {
   const res = await request<{ ok: true } & VerifyOTPResult>('/otp/verify', {
     method: 'POST',
-    body: JSON.stringify({ patientPhone, otp, doctorId }),
+    body: JSON.stringify({ patientEmail, otp, doctorId }),
   });
   return { accessToken: res.accessToken, expiresIn: res.expiresIn };
 }

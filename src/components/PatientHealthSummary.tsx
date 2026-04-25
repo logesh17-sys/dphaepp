@@ -1,9 +1,4 @@
 import { generatePatientSummary, type PatientHealthSummary as SummaryData } from '@/lib/api';
-import {
-  generateAISummary,
-  askFollowUp,
-  type AIChatMessage,
-} from '@/lib/aiHealth';
 import { PrescriptionStatusBadge } from '@/components/PrescriptionStatusBadge';
 import { UserAvatar } from '@/components/UserAvatar';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,15 +12,12 @@ import {
   FileText,
   CalendarDays,
   Activity,
-  Sparkles,
-  Send,
   Loader2,
-  MessageCircle,
   ChevronDown,
   ChevronUp,
   AlertCircle,
 } from 'lucide-react';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
 
 interface PatientHealthSummaryProps {
@@ -86,8 +78,25 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
       transition={{ delay: 0.15 }}
       className="space-y-4"
     >
-      {/* ── AI Health Summary Card ────────────────────────────── */}
-      <AISummaryPanel summary={summary} patientName={patientName} />
+      {/* ── Medical History Summary Card ────────────────────────────── */}
+      <div className="clinical-card-static border-primary/20 bg-primary/5">
+        <div className="flex items-center gap-2 mb-3">
+          <FileText className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-bold text-foreground">Medical History Summary</h3>
+        </div>
+        <p className="text-xs leading-relaxed text-foreground/90">
+          {summary.narrativeSummary}
+        </p>
+        <div className="mt-4 pt-3 border-t border-primary/10 flex items-center justify-between">
+          <span className="text-[10px] text-muted-foreground italic font-medium">Verified Medical Record</span>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">{summary.totalPrescriptions} Total Records</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Expandable detail sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -243,206 +252,6 @@ export function PatientHealthSummary({ patientId, patientName }: PatientHealthSu
   );
 }
 
-/* ══════════════════════════════════════════════════════════════════
-   AI Summary Panel
-   ══════════════════════════════════════════════════════════════════ */
-
-function AISummaryPanel({
-  summary,
-  patientName,
-}: {
-  summary: SummaryData;
-  patientName?: string;
-}) {
-  const [aiSummary, setAiSummary] = useState<string | null>(null);
-  const [chatHistory, setChatHistory] = useState<AIChatMessage[]>([]);
-  const [question, setQuestion] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Scroll chat to bottom
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatHistory, loading]);
-
-  // Generate AI summary on mount
-  const generateSummary = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await generateAISummary(summary, patientName);
-      setAiSummary(result);
-      setChatHistory([{ role: 'model', text: result, timestamp: Date.now() }]);
-    } catch (err: any) {
-      setError(err.message || 'Failed to generate AI summary');
-    } finally {
-      setLoading(false);
-    }
-  }, [summary, patientName]);
-
-  // Auto-generate on mount
-  useEffect(() => {
-    if (!aiSummary && !loading) {
-      generateSummary();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Send follow-up
-  const handleAsk = async () => {
-    const q = question.trim();
-    if (!q || loading) return;
-
-    const userMsg: AIChatMessage = { role: 'user', text: q, timestamp: Date.now() };
-    setChatHistory((prev) => [...prev, userMsg]);
-    setQuestion('');
-    setLoading(true);
-    setError(null);
-
-    try {
-      const answer = await askFollowUp(summary, chatHistory, q, patientName);
-      setChatHistory((prev) => [...prev, { role: 'model', text: answer, timestamp: Date.now() }]);
-    } catch (err: any) {
-      setError(err.message || 'Failed to get answer');
-    } finally {
-      setLoading(false);
-      inputRef.current?.focus();
-    }
-  };
-
-  return (
-    <div className="clinical-card-static gradient-border overflow-hidden flex flex-col h-[380px]">
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-3 border-b border-border pb-3 shrink-0">
-        <div className="w-6 h-6 rounded-md bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shrink-0">
-          <Sparkles className="w-3.5 h-3.5 text-white" />
-        </div>
-        <h3 className="text-sm font-semibold text-foreground">
-          AI Health Assistant {patientName ? `— ${patientName}` : ''}
-        </h3>
-        <span className="text-[10px] bg-red-600/10 text-red-600 px-1.5 py-0.5 rounded-full font-medium ml-auto">Offline AI</span>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="mb-3 p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2 shrink-0">
-          <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0 mt-0.5" />
-          <p className="text-xs text-destructive">{error}</p>
-        </div>
-      )}
-
-      {/* Chat messages */}
-      <div className="flex-1 overflow-y-auto space-y-3 mb-3 pr-1 min-h-0">
-        {chatHistory.length === 0 && loading && (
-          <div className="flex items-center gap-2 py-6 justify-center">
-            <Loader2 className="w-4 h-4 animate-spin text-red-600" />
-            <span className="text-xs text-muted-foreground">Initializing AI Assistant…</span>
-          </div>
-        )}
-        {chatHistory.length > 0 && chatHistory.map((msg, i) => (
-          <div
-            key={i}
-            className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
-            <div
-              className={`max-w-[85%] px-3 py-2 rounded-xl text-xs leading-relaxed ${
-                msg.role === 'user'
-                  ? 'bg-primary text-primary-foreground rounded-br-sm'
-                  : 'bg-muted/60 text-foreground border border-border rounded-bl-sm'
-              }`}
-            >
-              {msg.role === 'model' ? (
-                <AIFormattedText text={msg.text} />
-              ) : (
-                msg.text
-              )}
-            </div>
-          </div>
-        ))}
-
-        {/* Typing indicator */}
-        {loading && chatHistory.length > 0 && (
-          <div className="flex justify-start">
-            <div className="px-3 py-2 rounded-xl bg-muted/60 border border-border rounded-bl-sm">
-              <div className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: '300ms' }} />
-              </div>
-            </div>
-          </div>
-        )}
-        <div ref={chatEndRef} />
-      </div>
-
-      {/* Input */}
-      <div className="flex items-center gap-2 pt-3 border-t border-border mt-auto shrink-0">
-        <input
-          ref={inputRef}
-          type="text"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAsk()}
-          placeholder="e.g. Does the patient have any allergies?"
-          disabled={loading}
-          className="flex-1 h-10 px-3 rounded-lg text-xs bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
-        />
-        <button
-          onClick={handleAsk}
-          disabled={!question.trim() || loading}
-          className="h-10 px-3 rounded-lg bg-primary border border-transparent text-primary-foreground disabled:opacity-50 hover:opacity-90 transition-opacity flex items-center justify-center min-w-[40px]"
-        >
-          {loading ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Send className="w-3.5 h-3.5" />
-          )}
-        </button>
-      </div>
-
-      <p className="text-[10px] text-muted-foreground mt-2 text-center shrink-0">
-        AI responses are based on your health records only · Not medical advice
-      </p>
-    </div>
-  );
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   AI Text Formatter (basic markdown-like rendering)
-   ══════════════════════════════════════════════════════════════════ */
-
-function AIFormattedText({ text }: { text: string }) {
-  // Very simple: bold (**text**), bullet points (• or - or *), line breaks
-  const lines = text.split('\n');
-
-  return (
-    <div className="space-y-1">
-      {lines.map((line, i) => {
-        const trimmed = line.trim();
-        if (!trimmed) return <div key={i} className="h-1.5" />;
-
-        // Bullet points
-        if (/^[-•*]\s/.test(trimmed)) {
-          const content = trimmed.replace(/^[-•*]\s+/, '');
-          return (
-            <div key={i} className="flex gap-2 pl-1">
-              <span className="text-primary mt-0.5 shrink-0">•</span>
-              <span dangerouslySetInnerHTML={{ __html: boldify(content) }} />
-            </div>
-          );
-        }
-
-        return <p key={i} dangerouslySetInnerHTML={{ __html: boldify(trimmed) }} />;
-      })}
-    </div>
-  );
-}
-
-function boldify(text: string): string {
-  return text.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-foreground">$1</strong>');
-}
 
 /* ══════════════════════════════════════════════════════════════════
    Collapsible section sub-component

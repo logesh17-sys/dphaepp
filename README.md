@@ -119,4 +119,32 @@ This project is for demonstration purposes. Update this section with your licens
 
 ---
 
+## Project Summary
+
+As of April 2026, **MedScript Pro** (DPHePP) has been evolved into a high-resilience, clinical-grade digital health ecosystem with the following core pillars:
+
+### 1. Deep-Knowledge AI Health Assistant
+- **100% Offline Intelligence**: A custom-built medical reasoning engine that requires no external API keys or internet connection.
+*   **Massive Knowledge Base**: Includes hundreds of built-in drug profiles and dozens of disease definitions (Hypertension, Diabetes, Asthma, GERD).
+*   **Clinical Extraction**: Automatically reads e-prescriptions to generate health summaries, detect trends, and answer complex medical queries about side effects and management.
+
+### 2. Intelligent Pharmacy Locator
+- **In-App Navigation**: Seamless integration with **OpenStreetMap** (OSM) featuring a custom dark-mode aesthetic.
+*   **Dynamic Routing**: Integrated routing engine that draws precise paths from the patient's current location to the target pharmacy directly on the dashboard.
+*   **Turn-by-Turn Directions**: Provides written maneuver instructions (e.g., "Take a right at...") below the map for enhanced accessibility.
+
+### 3. Privacy & Security (PII Protection)
+- **Zero-Exposure Aadhaar Policy**: The platform has been hard-coded to hide sensitive Personally Identifiable Information (PII) like Aadhaar numbers and phone numbers in shared doctor views.
+*   **OTP-Gated Access**: Implemented a robust 4-step OTP verification flow (using Twilio/Dev-log) for doctors to gain temporary, secure access to full patient records.
+
+### 4. Architectural Resilience
+- **Redis Failover System**: A dual-layer caching strategy that automatically switches to an in-memory `memoryStore` if the Redis server is unreachable, preventing platform-wide hangs.
+*   **Network Reliability**: Implemented global API timeouts (15s) and `AbortController` handling to ensure the UI remains responsive even under poor network conditions.
+
+### 5. Premium Clinical Aesthetics
+- **Modern Design System**: A vibrant, orange-themed SaaS aesthetic featuring glassmorphism, smooth CSS transitions, and high-quality typography (Inter/Outfit).
+*   **UX/UI Optimization**: Mobile-responsive layouts with intuitive step-rail navigation and real-time validation for all medical inputs.
+
+---
+
 **Made using [Vite](https://vitejs.dev/), [React](https://react.dev/), and [shadcn/ui](https://ui.shadcn.com/).**

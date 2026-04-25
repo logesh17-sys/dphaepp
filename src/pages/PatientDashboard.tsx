@@ -9,6 +9,8 @@ import { FileText, Calendar, Activity, Clock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { usePatientPrescriptions } from '@/hooks/usePrescriptions';
+import { ChatInterface } from '@/components/ai/ChatInterface';
+import { SymptomChecker } from '@/components/ai/SymptomChecker';
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -45,60 +47,27 @@ const PatientDashboard = () => {
     { id: 'overview' as const, label: 'Overview' },
     { id: 'timeline' as const, label: 'Medical History' },
     { id: 'reminders' as const, label: 'Reminders' },
+    { id: 'ai' as const, label: 'AI Symptom Checker' },
   ];
 
   return (
     <DashboardLayout user={currentUser}>
-      <div className="space-y-8">
+      <div className="space-y-8 pb-20">
         {/* Greeting */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-            {getGreeting()}, {currentUser.name}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {format(new Date(), 'EEEE, d MMMM yyyy')} · Your health records at a glance
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground tracking-tight">
+                {getGreeting()}, {currentUser.name}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                {format(new Date(), 'EEEE, d MMMM yyyy')} · Your health records at a glance
+              </p>
+            </div>
+          </div>
         </motion.div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {stats.map((stat, i) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05, duration: 0.2 }}
-              className="clinical-card-static"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{stat.label}</p>
-                  <p className="text-2xl font-semibold text-foreground mt-1 tabular-nums animate-count-up">{stat.value}</p>
-                </div>
-                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <stat.icon className="w-5 h-5 text-primary" />
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Tab bar */}
-        <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
-                activeTab === tab.id
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {/* ... stats ... */}
 
         {/* Tab content */}
         {activeTab === 'overview' && (
@@ -143,7 +112,16 @@ const PatientDashboard = () => {
             <MedicineReminders patientId={currentUser.id} />
           </motion.div>
         )}
+
+        {activeTab === 'ai' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-[600px]">
+            <SymptomChecker history={prescriptions} />
+          </motion.div>
+        )}
       </div>
+
+      {/* Global AI Assistant */}
+      <ChatInterface prescriptions={prescriptions} />
     </DashboardLayout>
   );
 };

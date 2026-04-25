@@ -1,0 +1,42 @@
+[
+  {
+    "id": "rx_001",
+    "doctor_id": "dr_smith",
+    "patient_id": "pt_123",
+    "date": "2024-03-15",
+    "createdAt": "2024-03-15T10:00:00Z",
+    "status": "active",
+    "medicines": [
+      {
+        "name": "Metformin",
+        "dosage": "500mg",
+        "frequency": "Twice daily",
+        "duration": "90 days"
+      },
+      {
+        "name": "Atorvastatin",
+        "dosage": "20mg",
+        "frequency": "Once daily at night",
+        "duration": "90 days"
+      }
+    ],
+    "notes": "Patient showing signs of early Type 2 Diabetes. Monitor blood sugar levels weekly."
+  },
+  {
+    "id": "rx_002",
+    "doctor_id": "dr_jones",
+    "patient_id": "pt_123",
+    "date": "2023-11-20",
+    "createdAt": "2023-11-20T14:30:00Z",
+    "status": "completed",
+    "medicines": [
+      {
+        "name": "Amoxicillin",
+        "dosage": "500mg",
+        "frequency": "Three times daily",
+        "duration": "7 days"
+      }
+    ],
+    "notes": "Acute bronchitis. Completed full course."
+  }
+]

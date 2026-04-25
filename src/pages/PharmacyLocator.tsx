@@ -1,160 +1,167 @@
 import { useEffect, useRef, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { MapPin, Phone, Clock, Loader2, AlertCircle, Navigation, Star } from 'lucide-react';
-
-const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+import { MapPin, Phone, Clock, Loader2, AlertCircle, Navigation } from 'lucide-react';
 
 interface Pharmacy {
-  id: string;
+  id: number;
   name: string;
   lat: number;
   lon: number;
   phone?: string;
   opening_hours?: string;
   addr?: string;
-  rating?: number;
-  user_ratings_total?: number;
-  open_now?: boolean;
+}
+
+async function fetchNearbyPharmacies(lat: number, lon: number): Promise<Pharmacy[]> {
+  const radius = 3000; // 3km
+  const query = `
+    [out:json][timeout:25];
+    node["amenity"="pharmacy"](around:${radius},${lat},${lon});
+    out body;
+  `;
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    body: query,
+  });
+  const data = await res.json();
+  return (data.elements || []).map((el: any) => ({
+    id: el.id,
+    name: el.tags?.name || 'Pharmacy',
+    lat: el.lat,
+    lon: el.lon,
+    phone: el.tags?.phone || el.tags?.['contact:phone'],
+    opening_hours: el.tags?.opening_hours,
+    addr: [el.tags?.['addr:housenumber'], el.tags?.['addr:street'], el.tags?.['addr:city']]
+      .filter(Boolean).join(', ') || undefined,
+  }));
 }
 
 export default function PharmacyLocator() {
   const { currentUser } = useAuth();
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<google.maps.Map | null>(null);
+  const mapInstanceRef = useRef<any>(null);
+  const routingControlRef = useRef<any>(null);
+  const userCoordsRef = useRef<{ lat: number; lon: number } | null>(null);
+  
   const [status, setStatus] = useState<'idle' | 'locating' | 'loading' | 'ready' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const [pharmacies, setPharmacies] = useState<Pharmacy[]>([]);
   const [selected, setSelected] = useState<Pharmacy | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
+  const [instructions, setInstructions] = useState<any[]>([]);
+  const markersRef = useRef<Map<number, any>>(new Map());
 
-  // Load Google Maps API once
+  // Load Leaflet & Routing Machine
   useEffect(() => {
-    if ((window as any).google?.maps) return;
+    if ((window as any).L) return;
     
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(link);
+
+    const routingLink = document.createElement('link');
+    routingLink.rel = 'stylesheet';
+    routingLink.href = 'https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css';
+    document.head.appendChild(routingLink);
+
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_KEY}&libraries=places`;
-    script.async = true;
-    script.defer = true;
+    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
     document.head.appendChild(script);
 
     script.onload = () => {
-      console.log('Google Maps loaded');
+      const routingScript = document.createElement('script');
+      routingScript.src = 'https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js';
+      document.head.appendChild(routingScript);
     };
   }, []);
 
-  const initMapAndSearch = (lat: number, lon: number) => {
-    if (!mapRef.current || !(window as any).google?.maps) return;
+  const initMap = (lat: number, lon: number, data: Pharmacy[]) => {
+    if (!mapRef.current) return;
+    const L = (window as any).L;
+    if (!L) return;
 
-    const google = (window as any).google;
-    const center = { lat, lng: lon };
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.remove();
+      markersRef.current.clear();
+    }
 
-    // Initialize Map
-    const map = new google.maps.Map(mapRef.current, {
-      center,
-      zoom: 15,
-      styles: [
-        { elementType: 'geometry', stylers: [{ color: '#111e33' }] },
-        { elementType: 'labels.text.stroke', stylers: [{ color: '#111e33' }] },
-        { elementType: 'labels.text.fill', stylers: [{ color: '#637796' }] },
-        { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#d59563' }] },
-        { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#d59563' }] },
-        { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#263c3f' }] },
-        { featureType: 'poi.park', elementType: 'labels.text.fill', stylers: [{ color: '#6b9a76' }] },
-        { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1a2b45' }] },
-        { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#1a2b45' }] },
-        { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#9ca5b9' }] },
-        { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#2b3d5b' }] },
-        { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#07101f' }] },
-      ],
-      disableDefaultUI: true,
-      zoomControl: true,
-    });
+    const map = L.map(mapRef.current, { zoomControl: false }).setView([lat, lon], 15);
     mapInstanceRef.current = map;
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    // User marker
-    new google.maps.Marker({
-      position: center,
-      map,
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        fillColor: '#3B82F6',
-        fillOpacity: 1,
-        strokeColor: '#FFFFFF',
-        strokeWeight: 2,
-        scale: 7,
-      },
-      title: 'Your Location',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap contributors © CARTO',
+    }).addTo(map);
+
+    const userIcon = L.divIcon({
+      html: `<div style="width:16px;height:16px;background:#3B82F6;border:3px solid white;border-radius:50%;box-shadow:0 0 10px rgba(59,130,246,0.5)"></div>`,
+      className: '', iconAnchor: [8, 8],
+    });
+    L.marker([lat, lon], { icon: userIcon }).addTo(map).bindPopup('<strong>Your Location</strong>');
+
+    data.forEach((p) => {
+      const icon = L.divIcon({
+        html: `<div class="pharmacy-marker" style="width:28px;height:28px;background:#DC2626;border:2px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3);color:white;font-weight:bold;transition:all 0.2s">✚</div>`,
+        className: '', iconAnchor: [14, 14],
+      });
+      const marker = L.marker([p.lat, p.lon], { icon }).addTo(map);
+      marker.on('click', () => setSelected(p));
+      markersRef.current.set(p.id, marker);
+    });
+  };
+
+  const drawRoute = (targetLat: number, targetLon: number) => {
+    const L = (window as any).L;
+    if (!L || !mapInstanceRef.current || !userCoordsRef.current) return;
+
+    if (routingControlRef.current) {
+      mapInstanceRef.current.removeControl(routingControlRef.current);
+    }
+
+    const control = L.Routing.control({
+      waypoints: [
+        L.latLng(userCoordsRef.current.lat, userCoordsRef.current.lon),
+        L.latLng(targetLat, targetLon)
+      ],
+      routeWhileDragging: false,
+      addWaypoints: false,
+      show: false,
+      createMarker: () => null,
+      lineOptions: {
+        styles: [{ color: '#3B82F6', opacity: 0.8, weight: 6 }]
+      }
     });
 
-    // Places Search
-    const service = new google.maps.places.PlacesService(map);
-    service.nearbySearch(
-      { location: center, radius: 3000, type: 'pharmacy' },
-      (results, status) => {
-        if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-          const mapped: Pharmacy[] = results.map(r => ({
-            id: r.place_id || Math.random().toString(),
-            name: r.name || 'Pharmacy',
-            lat: r.geometry?.location?.lat() || 0,
-            lon: r.geometry?.location?.lng() || 0,
-            addr: r.vicinity,
-            rating: r.rating,
-            user_ratings_total: r.user_ratings_total,
-            open_now: r.opening_hours?.isOpen(),
-          }));
-          setPharmacies(mapped);
-          setStatus('ready');
-
-          // Create pharmacy markers
-          markersRef.current = mapped.map(p => {
-            const marker = new google.maps.Marker({
-              position: { lat: p.lat, lng: p.lon },
-              map,
-              title: p.name,
-              icon: {
-                path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
-                fillColor: '#EF4444',
-                fillOpacity: 1,
-                strokeWeight: 1,
-                strokeColor: '#FFFFFF',
-                scale: 1.5,
-                anchor: new google.maps.Point(12, 24),
-              }
-            });
-            marker.addListener('click', () => setSelected(p));
-            return marker;
-          });
-        } else {
-          setErrorMsg('No pharmacies found in this area.');
-          setStatus('error');
-        }
+    control.on('routesfound', (e: any) => {
+      const routes = e.routes;
+      if (routes && routes[0]) {
+        setInstructions(routes[0].instructions);
       }
-    );
+    });
+
+    control.addTo(mapInstanceRef.current);
+    routingControlRef.current = control;
   };
 
   const locate = () => {
     setStatus('locating');
     setErrorMsg('');
-    if (!GOOGLE_MAPS_KEY || GOOGLE_MAPS_KEY === 'your_google_maps_api_key_here') {
-      setErrorMsg('Google Maps API Key is missing. Please add VITE_GOOGLE_MAPS_API_KEY to your .env file.');
-      setStatus('error');
-      return;
-    }
-
+    setInstructions([]);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude: lat, longitude: lon } = pos.coords;
+        userCoordsRef.current = { lat, lon };
         setStatus('loading');
-        // Wait for google maps to be available
-        const checkGoogle = setInterval(() => {
-          if ((window as any).google?.maps) {
-            clearInterval(checkGoogle);
-            initMapAndSearch(lat, lon);
-          }
-        }, 100);
-        // Timeout after 10s
-        setTimeout(() => clearInterval(checkGoogle), 10000);
+        try {
+          const data = await fetchNearbyPharmacies(lat, lon);
+          setPharmacies(data);
+          setStatus('ready');
+          setTimeout(() => initMap(lat, lon, data), 100);
+        } catch (e) {
+          setErrorMsg('Failed to fetch pharmacies. Please try again.');
+          setStatus('error');
+        }
       },
       (err) => {
         setErrorMsg('Location access denied. Please allow location access and try again.');
@@ -165,9 +172,26 @@ export default function PharmacyLocator() {
 
   useEffect(() => {
     if (selected && mapInstanceRef.current) {
-      mapInstanceRef.current.panTo({ lat: selected.lat, lng: selected.lon });
+      // Highlight marker
+      markersRef.current.forEach((marker, id) => {
+        const el = marker.getElement();
+        if (el) {
+          const isSelected = id === selected.id;
+          el.style.transform = isSelected ? `${el.style.transform} scale(1.4)` : el.style.transform.replace(' scale(1.4)', '');
+          el.style.zIndex = isSelected ? '1000' : '1';
+          el.querySelector('div').style.background = isSelected ? '#3B82F6' : '#DC2626';
+          el.querySelector('div').style.boxShadow = isSelected ? '0 0 15px rgba(59,130,246,0.6)' : '0 2px 8px rgba(0,0,0,.3)';
+        }
+      });
+
+      mapInstanceRef.current.flyTo([selected.lat, selected.lon], 16, { duration: 1.5 });
+      drawRoute(selected.lat, selected.lon);
     }
   }, [selected]);
+
+  useEffect(() => {
+    return () => { if (mapInstanceRef.current) mapInstanceRef.current.remove(); };
+  }, []);
 
   if (!currentUser) return null;
 
@@ -176,19 +200,19 @@ export default function PharmacyLocator() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-foreground tracking-tight mb-1">Pharmacy Locator</h1>
-          <p className="text-sm text-muted-foreground">Find nearby pharmacies that accept your e-prescription</p>
+          <p className="text-sm text-muted-foreground">Find nearby pharmacies and get instant routes</p>
         </div>
 
         {status === 'idle' && (
           <div className="clinical-card-static text-center py-16">
             <MapPin className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
             <p className="text-sm font-medium text-foreground mb-1">Find pharmacies near you</p>
-            <p className="text-xs text-muted-foreground mb-6">Uses Google Maps to show verified pharmacies and ratings</p>
+            <p className="text-xs text-muted-foreground mb-6">Uses OpenStreetMap to show nearby pharmacies and draw routes</p>
             <button
               onClick={locate}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
             >
-              <Navigation className="w-4 h-4" /> Use Google Maps Location
+              <Navigation className="w-4 h-4" /> Use My Location
             </button>
           </div>
         )}
@@ -197,7 +221,7 @@ export default function PharmacyLocator() {
           <div className="clinical-card-static text-center py-16">
             <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
             <p className="text-sm text-muted-foreground">
-              {status === 'locating' ? 'Getting your location…' : 'Finding verified pharmacies via Google…'}
+              {status === 'locating' ? 'Getting your location…' : 'Finding nearby pharmacies…'}
             </p>
           </div>
         )}
@@ -218,91 +242,101 @@ export default function PharmacyLocator() {
         {status === 'ready' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* Map */}
-            <div className="lg:col-span-2">
-              <div className="clinical-card-static p-0 overflow-hidden h-[520px]">
+            <div className="lg:col-span-2 space-y-4">
+              <div className="clinical-card-static p-0 overflow-hidden h-[460px] relative shadow-lg">
                 <div ref={mapRef} style={{ height: '100%', width: '100%' }} />
+                {selected && (
+                  <div className="absolute top-4 left-4 z-[1000] bg-background/95 backdrop-blur shadow-xl border border-border/50 p-4 rounded-2xl max-w-[280px] animate-in fade-in slide-in-from-left-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                      <p className="text-[10px] font-bold text-primary uppercase tracking-[0.1em]">Navigation Active</p>
+                    </div>
+                    <p className="text-sm font-bold text-foreground truncate">{selected.name}</p>
+                    <p className="text-[11px] text-muted-foreground line-clamp-2 mt-1 leading-relaxed">{selected.addr}</p>
+                  </div>
+                )}
               </div>
+
+              {/* Turn-by-Turn Instructions */}
+              {instructions.length > 0 && (
+                <div className="clinical-card-static p-5 animate-in fade-in slide-in-from-bottom-4">
+                  <div className="flex items-center gap-3 mb-4 border-b border-border pb-3">
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <Navigation className="w-4 h-4 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-foreground">Turn-by-Turn Directions</h3>
+                      <p className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">Step-by-step navigation</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 max-h-[220px] overflow-y-auto pr-2 custom-scrollbar">
+                    {instructions.map((step, idx) => (
+                      <div key={idx} className="flex items-start gap-3 group">
+                        <div className="flex flex-col items-center shrink-0 mt-1">
+                          <div className="w-5 h-5 rounded-full border-2 border-primary/30 flex items-center justify-center text-[10px] font-bold text-primary bg-background group-hover:border-primary transition-colors">
+                            {idx + 1}
+                          </div>
+                          {idx < instructions.length - 1 && (
+                            <div className="w-0.5 h-full bg-gradient-to-b from-primary/30 to-transparent min-h-[12px]" />
+                          )}
+                        </div>
+                        <div className="pb-2">
+                          <p className="text-sm text-foreground/90 group-hover:text-foreground transition-colors leading-snug">
+                            {step.text}
+                          </p>
+                          <p className="text-[10px] font-bold text-muted-foreground/60 uppercase mt-0.5 tracking-tight">
+                            {Math.round(step.distance)} meters
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Sidebar list */}
-            <div className="flex flex-col gap-3 max-h-[520px] overflow-y-auto pr-1 custom-scrollbar">
-              <p className="text-xs text-muted-foreground font-medium sticky top-0 bg-background/95 backdrop-blur-sm py-2 z-10">
-                {pharmacies.length} pharmacies found near you
-              </p>
+            <div className="flex flex-col gap-3 max-h-[700px] overflow-y-auto pr-1 custom-scrollbar">
+              <div className="sticky top-0 bg-background/90 backdrop-blur-sm py-3 z-10 border-b border-border mb-2">
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest px-1">
+                  {pharmacies.length} Nearby Pharmacies
+                </p>
+              </div>
               {pharmacies.length === 0 && (
-                <div className="clinical-card-static text-center py-8">
-                  <p className="text-sm text-muted-foreground">No pharmacies found nearby.</p>
+                <div className="clinical-card-static text-center py-12">
+                  <MapPin className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+                  <p className="text-sm text-muted-foreground font-medium">No pharmacies found within 3 km.</p>
                 </div>
               )}
               {pharmacies.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => setSelected(p)}
-                  className={`text-left clinical-card p-3 w-full transition-all hover:bg-muted/30 ${
-                    selected?.id === p.id ? 'ring-1 ring-primary bg-primary/5 border-primary/20' : ''
+                  className={`text-left clinical-card px-4.5 py-6 w-full transition-all duration-300 relative group overflow-hidden flex items-center gap-4 ${
+                    selected?.id === p.id ? 'ring-2 ring-primary bg-primary/5 border-primary/20 translate-x-1' : 'hover:bg-muted/40'
                   }`}
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                      <span className="text-red-500 text-xs font-bold">✚</span>
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300 ${
+                    selected?.id === p.id ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'bg-red-500/10 text-red-500 group-hover:bg-red-500/20'
+                  }`}>
+                    <span className="text-xs font-bold">✚</span>
+                  </div>
+                  <div className="min-w-0 flex-1 text-left">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">{p.name}</p>
+                      {selected?.id === p.id && (
+                        <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary text-white text-[8px] font-black uppercase tracking-tighter shrink-0">
+                          <Navigation className="w-2 h-2 fill-current" /> Active
+                        </div>
+                      )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-foreground truncate">{p.name}</p>
-                      {p.addr && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.addr}</p>}
-                      <div className="flex items-center gap-3 mt-1.5">
-                        {p.rating && (
-                          <div className="flex items-center gap-1 text-[11px] text-amber-500 font-medium">
-                            <Star className="w-3 h-3 fill-current" /> {p.rating}
-                          </div>
-                        )}
-                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${p.open_now ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
-                          {p.open_now ? 'OPEN' : 'CLOSED'}
-                        </span>
-                      </div>
-                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 truncate opacity-70">{p.addr}</p>
+                  </div>
+                  <div className={`absolute right-3 opacity-20 transition-transform ${selected?.id === p.id ? 'rotate-90 text-primary opacity-100' : 'group-hover:translate-x-1'}`}>
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="9 5l7 7-7 7" /></svg>
                   </div>
                 </button>
               ))}
-            </div>
-          </div>
-        )}
-
-        {/* Selected pharmacy detail */}
-        {selected && status === 'ready' && (
-          <div className="clinical-card-static border-primary/20 bg-primary/5">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center shrink-0 border border-red-500/20">
-                <span className="text-red-500 font-bold text-lg">✚</span>
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-1">
-                  <h3 className="font-semibold text-lg text-foreground">{selected.name}</h3>
-                  {selected.rating && (
-                    <div className="flex items-center gap-1 text-sm text-amber-500 font-bold bg-amber-500/5 px-2 py-0.5 rounded-full">
-                      <Star className="w-3.5 h-3.5 fill-current" /> {selected.rating}
-                      <span className="text-muted-foreground font-normal text-xs ml-1">({selected.user_ratings_total})</span>
-                    </div>
-                  )}
-                </div>
-                {selected.addr && <p className="text-sm text-muted-foreground">{selected.addr}</p>}
-                
-                <div className="flex flex-wrap gap-4 mt-4">
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lon}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-all shadow-sm shadow-primary/20"
-                  >
-                    <Navigation className="w-4 h-4" /> Get Directions on Google Maps
-                  </a>
-                  
-                  {selected.phone && (
-                    <a href={`tel:${selected.phone}`} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-muted border border-border text-sm font-medium hover:bg-muted/80 transition-all">
-                      <Phone className="w-4 h-4" /> Call Pharmacy
-                    </a>
-                  )}
-                </div>
-              </div>
             </div>
           </div>
         )}

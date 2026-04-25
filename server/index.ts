@@ -45,7 +45,7 @@ app.get('/api/health', (_req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 DPHePP backend running at http://localhost:${PORT}`);
   console.log(`   Database: server/data/dphep.db`);
-  if (!process.env.SMTP_USER || process.env.SMTP_USER === 'yourapp@gmail.com') {
-    console.log('⚠️  SMTP not configured — OTPs will be logged to console (dev mode)');
+  if (!process.env.TWILIO_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID === 'your_twilio_sid') {
+    console.log('⚠️  Twilio not configured — OTPs will be logged to console (dev mode)');
   }
 });

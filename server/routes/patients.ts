@@ -1,80 +1,112 @@
 /**
  * server/routes/patients.ts (OTP-gated)
- * Patient-related endpoints — check-email (doctor session) and
- * profile (requires otp_access scoped JWT).
  */
 
 import { Router, Request, Response } from 'express';
 import {
+  findPatientByEmail,
   findPatientByPhone,
   findPatientByAadhaar,
   searchPatientsByName,
   getPrescriptionsByPatientId,
   insertAuditLog,
 } from '../db.js';
-import { parsePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 import { requireOTPAccess } from '../middleware/requireAuth.js';
 
 const router = Router();
 
-// ── GET /api/patients/aadhaar/:num  (legacy — used by CreatePrescription) ──
-router.get('/aadhaar/:num', (req: Request, res: Response) => {
-  const patient = findPatientByAadhaar(req.params.num);
-  if (!patient) return res.status(404).json({ ok: false, error: 'Patient not found.' });
-  res.json({ ok: true, patient });
-});
+// ── GET /api/patients/aadhaar/:num ────────────────────────────────
+router.get(
+  '/aadhaar/:num',
+  (req: Request<{ num: string }>, res: Response) => {
+    const num = req.params.num;
 
-// ── GET /api/patients/search  (legacy — used by CreatePrescription) ──────
+    const patient = findPatientByAadhaar(num);
+
+    if (!patient) {
+      return res.status(404).json({ ok: false, error: 'Patient not found.' });
+    }
+
+    res.json({ ok: true, patient });
+  }
+);
+
+// ── GET /api/patients/search ─────────────────────────────────────
 router.get('/search', (req: Request, res: Response) => {
-  const q = String(req.query.q || '');
+  let q = '';
+
+  const queryQ = req.query.q;
+
+  if (typeof queryQ === 'string') {
+    q = queryQ;
+  } else if (Array.isArray(queryQ)) {
+    const first = queryQ[0];
+    if (typeof first === 'string') {
+      q = first; // ✅ fully safe now
+    }
+  }
+
   const patients = searchPatientsByName(q);
+
   res.json({ ok: true, patients });
 });
 
-// ── POST /api/patients/check-phone ─────────────────────────────────
-// Called in Step 1 — doctor supplies phone, we confirm patient exists.
+// ── POST /api/patients/check-phone ───────────────────────────────
 router.post('/check-phone', (req: Request, res: Response) => {
-  const { phone, doctorId } = req.body as { phone?: string; doctorId?: string };
+  const body = req.body as { phone?: unknown; doctorId?: unknown };
+
+  const phone = typeof body.phone === 'string' ? body.phone : undefined;
+  const doctorId = typeof body.doctorId === 'string' ? body.doctorId : undefined;
 
   if (!phone || !doctorId) {
-    res.status(400).json({ ok: false, error: 'phone and doctorId are required.' });
-    return;
+    return res.status(400).json({
+      ok: false,
+      error: 'phone and doctorId are required.',
+    });
   }
 
-  if (!isValidPhoneNumber(phone)) {
-    res.status(400).json({ ok: false, error: 'Invalid phone format.' });
-    return;
-  }
+  const patient = findPatientByPhone(phone);
 
-  const e164Phone = parsePhoneNumber(phone).format('E.164');
-  const patient = findPatientByPhone(e164Phone);
-  
   if (!patient) {
-    res.status(404).json({ ok: false, error: 'No patient found with this number. Check and re-enter.' });
-    return;
+    return res.status(404).json({
+      ok: false,
+      error: 'No patient found with this phone number. Check and re-enter.',
+    });
   }
 
-  // Mask phone for response
-  const maskedPhone = e164Phone.slice(0, -4).replace(/\d/g, '*') + e164Phone.slice(-4);
-  res.json({ ok: true, exists: true, name: patient.name, maskedPhone });
+  res.json({
+    ok: true,
+    exists: true,
+    name: patient.name,
+  });
 });
 
-
-// ── GET /api/patients/profile ───────────────────────────────────────
-// OTP-gated — requires a valid otp_access JWT in Authorization header.
+// ── GET /api/patients/profile (OTP protected) ────────────────────
 router.get('/profile', requireOTPAccess, (req: Request, res: Response) => {
-  const patientPhone = req.patientPhone!;
-  const doctorId = req.doctorId!;
+  if (
+    typeof req.patientPhone !== 'string' ||
+    typeof req.doctorId !== 'string'
+  ) {
+    return res.status(401).json({
+      ok: false,
+      error: 'Unauthorized',
+    });
+  }
+
+  const patientPhone = req.patientPhone;
+  const doctorId = req.doctorId;
 
   const patient = findPatientByPhone(patientPhone);
+
   if (!patient) {
-    res.status(404).json({ ok: false, error: 'Patient not found.' });
-    return;
+    return res.status(404).json({
+      ok: false,
+      error: 'Patient not found.',
+    });
   }
 
   const prescriptions = getPrescriptionsByPatientId(patient.id);
 
-  // Write audit log
   try {
     insertAuditLog({
       actorId: doctorId,

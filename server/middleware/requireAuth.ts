@@ -21,7 +21,7 @@ export interface OTPAccessPayload {
   doctorId: string;
   patientPhone: string;
   scope: 'patient_read';
-  type: 'sms_otp_access';
+  type: 'otp_access';
   jti: string;
 }
 
@@ -30,7 +30,6 @@ declare global {
     interface Request {
       doctorId?: string;
       patientPhone?: string;
-      patientEmail?: string;
       tokenJti?: string;
     }
   }
@@ -68,7 +67,7 @@ export function requireOTPAccess(req: Request, res: Response, next: NextFunction
     const token = auth.slice(7);
     const payload = jwt.verify(token, JWT_SECRET) as OTPAccessPayload;
 
-    if (payload.type !== 'sms_otp_access') {
+    if (payload.type !== 'otp_access') {
       res.status(403).json({ ok: false, error: 'Wrong token type.' });
       return;
     }

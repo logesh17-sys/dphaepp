@@ -11,7 +11,7 @@ export interface OTPEntry {
   expiresAt: number; // Unix ms
 }
 
-// patientEmail → OTPEntry
+// patientPhone → OTPEntry
 const store = new Map<string, OTPEntry>();
 
 // Clean up expired entries every 5 minutes
@@ -22,27 +22,27 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
-export function setOTP(email: string, entry: OTPEntry): void {
-  store.set(email, entry);
+export function setOTP(phone: string, entry: OTPEntry): void {
+  store.set(phone, entry);
 }
 
-export function getOTP(email: string): OTPEntry | undefined {
-  const entry = store.get(email);
+export function getOTP(phone: string): OTPEntry | undefined {
+  const entry = store.get(phone);
   if (!entry) return undefined;
   if (entry.expiresAt <= Date.now()) {
-    store.delete(email);
+    store.delete(phone);
     return undefined;
   }
   return entry;
 }
 
-export function updateOTP(email: string, updates: Partial<OTPEntry>): void {
-  const entry = store.get(email);
-  if (entry) store.set(email, { ...entry, ...updates });
+export function updateOTP(phone: string, updates: Partial<OTPEntry>): void {
+  const entry = store.get(phone);
+  if (entry) store.set(phone, { ...entry, ...updates });
 }
 
-export function deleteOTP(email: string): void {
-  store.delete(email);
+export function deleteOTP(phone: string): void {
+  store.delete(phone);
 }
 
 // In-memory set of revoked access token IDs (jti)

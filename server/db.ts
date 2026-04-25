@@ -9,7 +9,6 @@ import bcrypt from 'bcryptjs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
-import { parsePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -168,13 +167,6 @@ export function registerUser(data: RegisterData): DBUser {
     if (dup) throw new Error('An account with this Aadhaar number already exists.');
   }
 
-  let formattedPhone = data.phone;
-  try {
-    if (isValidPhoneNumber(data.phone)) {
-      formattedPhone = parsePhoneNumber(data.phone).format('E.164');
-    }
-  } catch (e) {}
-
   const hash = bcrypt.hashSync(data.password, 10);
   const id = generateId(data.role === 'doctor' ? 'doc' : 'pat');
 
@@ -186,7 +178,7 @@ export function registerUser(data: RegisterData): DBUser {
     role: data.role,
     name: data.name,
     email: data.email,
-    phone: formattedPhone,
+    phone: data.phone,
     hash,
     aadhaar:  data.aadhaarNumber  ?? null,
     license:  data.licenseNumber  ?? null,
@@ -217,19 +209,16 @@ export function changePassword(userId: string, currentPassword: string, newPassw
 }
 
 export function updateUserContact(userId: string, email: string, phone: string): DBUser {
-  // Check if email belongs to someone else
-  const existingEmail = db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id != ?').get(email, userId);
-  if (existingEmail) throw new Error('An account with this email already exists.');
+  const existing = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
+  if (!existing) throw new Error('User not found.');
 
-  let formattedPhone = phone;
-  try {
-    if (isValidPhoneNumber(phone)) {
-      formattedPhone = parsePhoneNumber(phone).format('E.164');
-    }
-  } catch (e) {}
+  // Check for duplicate email
+  const dupEmail = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(email, userId);
+  if (dupEmail) throw new Error('Another account is already using this email address.');
 
-  db.prepare('UPDATE users SET email = ?, phone = ? WHERE id = ?').run(email, formattedPhone, userId);
-  return getUserById(userId) as DBUser;
+  db.prepare('UPDATE users SET email = ?, phone = ? WHERE id = ?').run(email, phone, userId);
+  
+  return rowToUser(db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as any);
 }
 
 // ── Patient queries ───────────────────────────────────────────────
@@ -257,41 +246,11 @@ export function findPatientByEmail(email: string): DBUser | null {
 }
 
 export function findPatientByPhone(phone: string): DBUser | null {
-  // Try exact match
-  let row: any = db.prepare(
-    "SELECT * FROM users WHERE phone = ? AND role='patient'"
-  ).get(phone.trim());
-  if (row) return rowToUser(row);
-
-  // Try matching against stripped phones in DB
-  const normInput = phone.replace(/[^\d+]/g, '');
-  row = db.prepare(`
-    SELECT * FROM users 
-    WHERE replace(replace(replace(replace(phone, ' ', ''), '-', ''), '(', ''), ')', '') = ? 
-    AND role='patient'
-  `).get(normInput);
-  if (row) return rowToUser(row);
-
-  // Exhaustive search parsing existing DB numbers to E.164
-  let e164Input = '';
-  try {
-    if (isValidPhoneNumber(phone)) e164Input = parsePhoneNumber(phone).format('E.164');
-  } catch (e) {}
-
-  if (e164Input) {
-    const allPatients = db.prepare("SELECT * FROM users WHERE role='patient'").all() as any[];
-    for (const p of allPatients) {
-      try {
-        if (isValidPhoneNumber(p.phone, 'IN')) {
-          if (parsePhoneNumber(p.phone, 'IN').format('E.164') === e164Input) {
-            return rowToUser(p);
-          }
-        }
-      } catch (e) {}
-    }
-  }
-
-  return null;
+  const normPhone = phone.replace(/\s+/g, '');
+  const row: any = db.prepare(
+    "SELECT * FROM users WHERE replace(phone,' ','') = ? AND role='patient'"
+  ).get(normPhone);
+  return row ? rowToUser(row) : null;
 }
 
 export function getPrescriptionsByPatientId(patientId: string) {

@@ -10,46 +10,28 @@ async function request<T>(
   opts?: RequestInit,
   accessToken?: string,
 ): Promise<T> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout
-
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
   if (accessToken) {
     headers['Authorization'] = `Bearer ${accessToken}`;
   }
-  
-  try {
-    const res = await fetch(`${BASE}${path}`, { 
-      headers, 
-      ...opts,
-      signal: controller.signal 
-    });
-    clearTimeout(timeoutId);
-    
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error ?? `API error ${res.status}`);
-    return json as T;
-  } catch (err: any) {
-    clearTimeout(timeoutId);
-    if (err.name === 'AbortError') {
-      throw new Error('Request timed out. Please check your connection or server status.');
-    }
-    throw err;
-  }
+  const res = await fetch(`${BASE}${path}`, { headers, ...opts });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error ?? `API error ${res.status}`);
+  return json as T;
 }
 
 // Step 1 — Check patient phone
 export async function checkPatientPhone(
   phone: string,
   doctorId: string,
-): Promise<{ name: string; maskedPhone: string }> {
-  const res = await request<{ ok: true; name: string; maskedPhone: string }>('/patients/check-phone', {
+): Promise<{ name: string }> {
+  const res = await request<{ ok: true; name: string }>('/patients/check-phone', {
     method: 'POST',
     body: JSON.stringify({ phone, doctorId }),
   });
-  return { name: res.name, maskedPhone: res.maskedPhone };
+  return { name: res.name };
 }
 
 // Step 2 — Generate + send OTP
@@ -59,15 +41,14 @@ export interface GenerateOTPResult {
   devMode?: boolean;
   devOtp?: string;
   message?: string;
-  status?: string;
 }
 export async function generateOTP(
-  phone: string,
+  patientPhone: string,
   doctorId: string,
 ): Promise<GenerateOTPResult> {
-  const res = await request<{ ok: true } & GenerateOTPResult>('/otp/send', {
+  const res = await request<{ ok: true } & GenerateOTPResult>('/otp/generate', {
     method: 'POST',
-    body: JSON.stringify({ phone, doctorId }),
+    body: JSON.stringify({ patientPhone, doctorId }),
   });
   return res;
 }
@@ -78,13 +59,13 @@ export interface VerifyOTPResult {
   expiresIn: number; // seconds
 }
 export async function verifyOTP(
-  phone: string,
+  patientPhone: string,
   otp: string,
   doctorId: string,
 ): Promise<VerifyOTPResult> {
   const res = await request<{ ok: true } & VerifyOTPResult>('/otp/verify', {
     method: 'POST',
-    body: JSON.stringify({ phone, otp, doctorId }),
+    body: JSON.stringify({ patientPhone, otp, doctorId }),
   });
   return { accessToken: res.accessToken, expiresIn: res.expiresIn };
 }

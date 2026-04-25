@@ -9,7 +9,7 @@ import { FileText, Calendar, Activity, Clock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { usePatientPrescriptions } from '@/hooks/usePrescriptions';
-import { ChatInterface } from '@/components/ai/ChatInterface';
+import { PrescriptionChat } from '@/components/ai/PrescriptionChat';
 import { SymptomChecker } from '@/components/ai/SymptomChecker';
 
 function getGreeting(): string {
@@ -21,7 +21,7 @@ function getGreeting(): string {
 
 const PatientDashboard = () => {
   const { currentUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'reminders'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'reminders' | 'ai'>('overview');
 
   const { prescriptions } = usePatientPrescriptions(currentUser?.id);
 
@@ -121,7 +121,7 @@ const PatientDashboard = () => {
       </div>
 
       {/* Global AI Assistant */}
-      <ChatInterface prescriptions={prescriptions} />
+      <PrescriptionChat patientId={currentUser.id} />
     </DashboardLayout>
   );
 };

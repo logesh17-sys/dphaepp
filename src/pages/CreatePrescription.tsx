@@ -35,6 +35,7 @@ const CreatePrescription = () => {
   const [diagnosis, setDiagnosis] = useState('');
   const [instructions, setInstructions] = useState('');
   const [remarks, setRemarks] = useState('');
+  const [prescriptionDate, setPrescriptionDate] = useState(new Date().toISOString().split('T')[0]);
   const [medicines, setMedicines] = useState<MedicineInput[]>([
     { name: '', dosage: '', frequency: '', duration: '' },
   ]);
@@ -113,6 +114,7 @@ const CreatePrescription = () => {
         medicines,
         instructions,
         remarks,
+        createdAt: new Date(prescriptionDate).toISOString(),
       });
 
       setSubmitted(true);
@@ -240,15 +242,26 @@ const CreatePrescription = () => {
             )}
           </div>
 
-          {/* Diagnosis */}
-          <div className="space-y-2">
-            <Label>Diagnosis</Label>
-            <Input
-              placeholder="e.g. Acute Upper Respiratory Tract Infection"
-              value={diagnosis}
-              onChange={(e) => setDiagnosis(e.target.value)}
-              required
-            />
+          {/* Date and Diagnosis */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Prescription Date</Label>
+              <Input
+                type="date"
+                value={prescriptionDate}
+                onChange={(e) => setPrescriptionDate(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Diagnosis</Label>
+              <Input
+                placeholder="e.g. Acute Upper Respiratory Tract Infection"
+                value={diagnosis}
+                onChange={(e) => setDiagnosis(e.target.value)}
+                required
+              />
+            </div>
           </div>
 
           {/* Medicines */}

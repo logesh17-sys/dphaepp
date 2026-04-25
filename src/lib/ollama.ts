@@ -54,20 +54,26 @@ export async function generateOllamaResponse(
 
     let fullText = '';
     const decoder = new TextDecoder();
+    let buffer = '';
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split('\n');
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      
+      // Keep the last partial line in the buffer
+      buffer = lines.pop() || '';
 
       for (const line of lines) {
         if (!line.trim()) continue;
         try {
           const json = JSON.parse(line) as OllamaResponse;
-          fullText += json.response;
-          onToken(fullText);
+          if (json.response) {
+            fullText += json.response;
+            onToken(fullText);
+          }
         } catch (e) {
           console.warn('Failed to parse Ollama chunk:', line);
         }

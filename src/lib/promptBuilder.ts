@@ -1,28 +1,29 @@
 import { Prescription } from '../types';
 
 export const buildMedicalPrompt = (prescriptions: Prescription[], userQuery: string) => {
-  const dataset = prescriptions.map(p => {
-    const meds = p.medicines.map(m => `${m.name} ${m.dosage} ${m.frequency}`).join(', ');
-    return `Disease: ${p.diagnosis || 'N/A'} | Doctor: ${p.doctorName || p.doctor_id} | Date: ${p.date} | Meds: ${meds} | Remarks: ${p.instructions || 'N/A'}`;
-  }).join('\n');
+  const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  
+  const dataset = prescriptions.map((p, idx) => {
+    const meds = p.medicines.map(m => `${m.name} (${m.dosage}, ${m.frequency})`).join(', ');
+    const formattedDate = new Date(p.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `RECORD #${idx + 1}:
+- DISEASE NAME: ${p.diagnosis || 'General Checkup'}
+- DOCTOR: ${p.doctorName || 'Unknown'}
+- DATE: ${formattedDate}
+- MEDICATIONS: ${meds || 'None'}
+- REMARKS: ${p.remarks || 'N/A'}`;
+  }).join('\n\n');
 
-  return `System Role: > You are a "Personal Medical History Assistant." Your sole purpose is to answer questions based strictly on the provided prescription records.
+  return `You are a "Personal Medical History Assistant." Your sole purpose is to answer questions based strictly on the provided medical records.
+TODAY'S DATE: ${today}
 
-Data Structure:
-Each record contains:
-Disease Name: The diagnosis.
-Doctor: The prescribing physician.
-Date: When the prescription was issued.
-Medications: List of drugs, including dosage and frequency.
-Remarks: Additional notes from the doctor.
+STRICT RULES:
+1. Use ONLY the [MEDICAL RECORDS] below.
+2. If the answer is not in the records, strictly reply: "I can't answer to this question."
+3. Formatting: Use a friendly, bulleted list.
 
-Strict Instructions:
-Accuracy: Only answer based on the information provided in the [DATASET] below.
-Negative Constraint: If the answer is not explicitly found in the data, or if the user asks about a disease/date not listed, you MUST reply: "I can't answer to this question."
-Formatting: Provide answers in a clear, bulleted format.
-
-[DATASET]
-${dataset || 'NO MEDICAL RECORDS FOUND.'}
+[MEDICAL RECORDS]
+${dataset || 'NO RECORDS FOUND.'}
 
 User Question: ${userQuery}
 

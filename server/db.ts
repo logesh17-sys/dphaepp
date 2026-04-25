@@ -295,15 +295,16 @@ export interface CreatePrescriptionData {
   medicines: { name: string; dosage: string; frequency: string; duration: string }[];
   instructions: string;
   remarks: string;
+  createdAt?: string; // Optional custom date (ISO string)
 }
 
 export function createPrescription(data: CreatePrescriptionData): DBPrescription {
   const id = generateId('rx');
   db.prepare(`
     INSERT INTO prescriptions
-      (id, doctor_id, doctor_name, hospital_name, patient_id, patient_name, patient_aadhaar, diagnosis, medicines, instructions, remarks)
+      (id, doctor_id, doctor_name, hospital_name, patient_id, patient_name, patient_aadhaar, diagnosis, medicines, instructions, remarks, created_at)
     VALUES
-      (@id, @doctorId, @doctorName, @hospitalName, @patientId, @patientName, @patientAadhaar, @diagnosis, @medicines, @instructions, @remarks)
+      (@id, @doctorId, @doctorName, @hospitalName, @patientId, @patientName, @patientAadhaar, @diagnosis, @medicines, @instructions, @remarks, COALESCE(@createdAt, datetime('now')))
   `).run({
     id,
     doctorId:       data.doctorId,
@@ -316,8 +317,32 @@ export function createPrescription(data: CreatePrescriptionData): DBPrescription
     medicines:      JSON.stringify(data.medicines),
     instructions:   data.instructions,
     remarks:        data.remarks,
+    createdAt:      data.createdAt ?? null,
   });
-  return rowToRx(db.prepare('SELECT * FROM prescriptions WHERE id = ?').get(id) as any);
+  
+  const rx = rowToRx(db.prepare('SELECT * FROM prescriptions WHERE id = ?').get(id) as any);
+  
+  // Index in background (use dynamic import to avoid circular dependency)
+  import('./services/indexer.js').then(({ indexPrescription }) => {
+    indexPrescription(rx).catch(e => console.error('[RAG] Background indexing failed:', e));
+  });
+  
+  return rx;
+}
+
+export function reindexAllPrescriptions(): void {
+  console.log('🔄 Re-indexing all prescriptions into vector store...');
+  const rows = db.prepare('SELECT * FROM prescriptions').all();
+  const prescriptions = rows.map(rowToRx);
+  
+  // Use a serial loop to avoid overwhelming Ollama/Chroma
+  (async () => {
+    const { indexPrescription } = await import('./services/indexer.js');
+    for (const rx of prescriptions) {
+      await indexPrescription(rx);
+    }
+    console.log(`✅ Re-indexed ${prescriptions.length} prescriptions.`);
+  })();
 }
 
 export function getPrescriptionsByDoctor(doctorId: string): DBPrescription[] {
@@ -343,7 +368,11 @@ export function getPrescriptionById(id: string): DBPrescription | null {
 
 export function seedDemoData(): void {
   const flag: any = db.prepare('SELECT done FROM seed_flag WHERE id = 1').get();
-  if (flag?.done) return;
+  if (flag?.done) {
+    // If already seeded, still trigger a background re-index check
+    reindexAllPrescriptions();
+    return;
+  }
 
   // Doctor
   const docExists = db.prepare('SELECT id FROM users WHERE id = ?').get('doc-1');
@@ -430,4 +459,5 @@ export function seedDemoData(): void {
   }
 
   db.prepare('UPDATE seed_flag SET done = 1 WHERE id = 1').run();
+  reindexAllPrescriptions();
 }

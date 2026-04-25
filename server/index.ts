@@ -11,6 +11,7 @@ import authRouter from './routes/auth.js';
 import prescriptionsRouter from './routes/prescriptions.js';
 import otpRouter from './routes/otp.js';
 import patientsRouter from './routes/patients.js';
+import ragRouter from './routes/rag.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -34,7 +35,8 @@ console.log('✅ Database seeded / verified');
 app.use('/api/auth', authRouter);
 app.use('/api/prescriptions', prescriptionsRouter);
 app.use('/api/otp', otpRouter);
-app.use('/api/patients', patientsRouter);  // handles all /api/patients/* including legacy routes
+app.use('/api/patients', patientsRouter);
+app.use('/api/rag', ragRouter);
 
 // ── Health check ───────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => {

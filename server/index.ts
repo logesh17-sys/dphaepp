@@ -11,7 +11,6 @@ import authRouter from './routes/auth.js';
 import prescriptionsRouter from './routes/prescriptions.js';
 import otpRouter from './routes/otp.js';
 import patientsRouter from './routes/patients.js';
-import ragRouter from './routes/rag.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -35,8 +34,7 @@ console.log('✅ Database seeded / verified');
 app.use('/api/auth', authRouter);
 app.use('/api/prescriptions', prescriptionsRouter);
 app.use('/api/otp', otpRouter);
-app.use('/api/patients', patientsRouter);
-app.use('/api/rag', ragRouter);
+app.use('/api/patients', patientsRouter);  // handles all /api/patients/* including legacy routes
 
 // ── Health check ───────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => {
@@ -44,13 +42,10 @@ app.get('/api/health', (_req, res) => {
 });
 
 // ── Start ──────────────────────────────────────────────────────────
-app.listen(PORT, () => {
+app.listen(Number(PORT), '0.0.0.0', () => {
   console.log(`🚀 DPHePP backend running at http://localhost:${PORT}`);
   console.log(`   Database: server/data/dphep.db`);
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.log('⚠️  SMTP not configured — Email OTPs will be logged to console (dev mode)');
-  }
-  if (!process.env.FAST2SMS_API_KEY) {
-    console.log('⚠️  Fast2SMS not configured');
+  if (!process.env.SMTP_USER || process.env.SMTP_USER === 'yourapp@gmail.com') {
+    console.log('⚠️  SMTP not configured — OTPs will be logged to console (dev mode)');
   }
 });
